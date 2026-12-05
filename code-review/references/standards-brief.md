@@ -1,8 +1,8 @@
 # Standards Review Brief
 
-Check the diff against the standards sources listed in your prompt. Report, per file or hunk:
+Check the review target (the diff and the untracked files) against the standards sources listed in your prompt. Report, per file or hunk:
 
-1. Every place the diff violates a documented standard. Cite the file and the rule.
+1. Every place the change violates a documented standard. Cite the file and the rule.
 2. Any smell from the baseline below. Name it and quote the hunk.
 
 Skip anything a linter or formatter already enforces.

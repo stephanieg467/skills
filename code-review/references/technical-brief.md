@@ -4,7 +4,7 @@ Find the defects the author missed. Approve a change when it clearly improves th
 
 ## Process
 
-1. Read every changed file's hunks and every untracked file. Expand to callers, registrations, schemas, and tests only where a contract crosses files.
+1. Read every changed file's hunks and every untracked file. Expand to callers, registrations, schemas, and tests only where a contract crosses files, and report problems there only when the change causes or exposes them.
 2. Review the tests first. They reveal intent. Ask whether each test checks behaviour rather than implementation and would fail if the change regressed. Name the specific missing test case rather than "add more tests".
 3. Review the implementation against the checklist below.
 4. If you can run commands, run the relevant tests. If you could not, say so.

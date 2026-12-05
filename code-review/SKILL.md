@@ -4,7 +4,7 @@ description: "Reviews the changes since a fixed point (commit, branch, tag, or m
 argument-hint: "[fixed-point] [spec-paths...] [fix|comment]"
 ---
 
-Three-axis review of the diff between `HEAD` and a fixed point:
+Three-axis review of the changes since a fixed point, including uncommitted work:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the plan, ticket, or PR/MR it came from?
@@ -25,11 +25,15 @@ Usage: `/code-review [fixed-point] [spec-paths...] [fix|comment]`, in any order.
 - Any other token is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.).
 - If there is no fixed point, use the default branch: `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@'`, falling back to `main`. Say which one you used.
 
-### 2. Pin the diff
+### 2. Pin the review target
 
-Capture the diff once and write it to a file outside the repo: `git diff <fixed-point>...HEAD > <scratch-dir>/review.diff` (three-dot, so the comparison is against the merge-base). Sub-agents may not be able to run Git, so they review this file, not a command. Also note the list of commits via `git log <fixed-point>..HEAD --oneline`, and list untracked files via `git ls-files --others --exclude-standard`, excluding plan and report files.
+The review target is the current working tree compared with the merge-base of the fixed point and `HEAD`: committed, staged, and unstaged tracked changes as one net diff, plus the relevant untracked files.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside three parallel sub-agents.
+Run `<skill-dir>/scripts/review-scope.sh <fixed-point> <scratch-dir>/review-1.diff` from the repo, with the diff path outside the repo. It fails on a fixed point that does not resolve to a commit; stop there and report it. Otherwise it writes the tracked diff and prints the base SHA, the commits since it, and the untracked files. Record the base SHA, because every later round passes it instead of the fixed point so the baseline and scope never move.
+
+The relevant untracked files are the printed ones minus plan and report files. If the diff is empty and no relevant untracked file remains, stop and report that there is nothing to review. An untracked-only change is still reviewed.
+
+Sub-agents may not be able to run Git, so they review the diff file and read the untracked files directly, not a command.
 
 ### 3. Identify the spec source
 
@@ -52,7 +56,7 @@ If a skill conflicts with a repo file, the repo file wins.
 Issue all sub-agent (worker or general) calls together, in the foreground. Each prompt contains:
 
 - "Read and follow `<skill-dir>/references/<axis>-brief.md`. You are read-only: do not edit files."
-- The diff file path, the commit list, and the untracked files to read directly.
+- The review target: the diff file path, the commit list, and the relevant untracked files, which are part of the target and must be read in full.
 - The **Finding format** section below, pasted in full.
 - For **Standards** ([references/standards-brief.md](references/standards-brief.md)): the standards-source paths from step 4.
 - For **Spec** ([references/spec-brief.md](references/spec-brief.md)): the spec paths or fetched contents from step 3.
@@ -60,7 +64,14 @@ Issue all sub-agent (worker or general) calls together, in the foreground. Each 
 
 #### Finding format
 
-Report only findings backed by evidence, under 400 words. Write each finding as:
+Report only findings caused or made reachable by the review target, under 400 words:
+
+- Each finding names a concrete, current issue, not a hypothetical one.
+- Each finding is backed by source evidence, a test or reproduction, or a contradiction with a cited contract (standard, spec line, API, or schema).
+- A standards or spec finding qualifies when the changed code breaks the rule or misses the requirement.
+- Do not report pre-existing problems in nearby code that the change does not cause or make reachable.
+
+Write each finding as:
 
 ```text
 [Severity] path/to/file.ext:line
@@ -79,13 +90,13 @@ Severity is one of:
 
 ### 6. Verify and report
 
-Do not forward sub-agent output mechanically. Check each finding against the diff and the surrounding code, then mark it:
+Do not forward sub-agent output mechanically. Check each finding against the review target and the surrounding code, then mark it:
 
 - **accept**: real, and worth acting on in this change.
-- **reject**: wrong, speculative, or pure taste. Note why in one line.
-- **escalate**: needs a product, API, or scope decision from the user.
+- **reject**: wrong, speculative, not caused by the review target, or pure taste. Note why in one line.
+- **escalate**: needs a product, API, scope, or architecture decision from the user.
 
-Merge duplicates within an axis and keep the sub-agent's severity unless verification changes it.
+Merge duplicates within an axis and keep the sub-agent's severity unless verification changes it. Keep the accepted and escalated findings as a numbered list; later rounds update it instead of rediscovering them.
 
 Present the accepted findings under `## Standards`, `## Spec`, and `## Technical` headings, ordered by severity. Do **not** merge or rerank findings across axes. Follow with rejected findings (one-line reason each) and escalated ones.
 
@@ -112,12 +123,22 @@ Required: `applyDiscount()` reads `$cart->total` before `recalculate()` runs, so
 
 After the report, send the accepted Critical and Required findings to one worker sub-agent to fix. Leave the fixes uncommitted.
 
+- If any finding is escalated, ask the user to decide it and wait for the answer before launching the worker. Never send a finding to the worker while it needs a decision the user has not made. If the worker reports that a fix needs one, stop and ask the same way.
+- Accepted findings that need no such decision are fixed without asking.
 - The worker runs focused checks and the affected runtime journeys through the project's `verify-<app>` skill, retaining evidence after cleanup.
 - If runtime verification is needed but no relevant skill exists, ask before creating one with `create-verification-skill`. Declined or unavailable setup is blocked verification.
 - For fixes without runtime behavior, record verification as not applicable with a reason.
-- Then rerun only the affected axes on the fixes (`git diff`) and the code they touch.
 
-Stop after three review rounds, or earlier when no Critical or Required finding remains. Do not spend a round on Consider or Nit items; list them for the user instead. Report the rounds, the findings fixed, the checks run with outcomes, and runtime verification results with evidence paths. Report failed or blocked verification explicitly rather than assigning smoke checks to the user.
+Then run a follow-up round. Refresh the snapshot with `review-scope.sh <base-sha> <scratch-dir>/review-<n>.diff`, and rerun only the affected axes. Their prompt carries the same items as step 5, the findings just fixed, and the other open findings from the list, with this instruction in place of the brief's full review: "Check only (1) whether each fixed finding is resolved, (2) whether the fix introduced a concrete defect in the code it touches, and (3) whether each listed open finding still stands. Do not re-review the rest of the change, and do not report new Consider or Nit items." Verify their findings as in step 6 and update the list.
+
+Stop after three review rounds, or earlier when no Critical or Required finding remains. Do not spend a round on Consider or Nit items; list them for the user instead.
+
+Before declaring completion, verify the final state yourself:
+
+1. Refresh the snapshot with the base SHA, then inspect the final diff and the relevant untracked files.
+2. Rerun the focused checks. If you cannot run one, say that its result is reported by the worker only.
+
+Report the rounds, the findings fixed, the findings still open (including escalated and declined ones), the checks run with outcomes and who ran them, and runtime verification results with evidence paths. Report failed or blocked verification explicitly rather than assigning smoke checks to the user.
 
 ## Why separate axes
 
@@ -131,6 +152,7 @@ Reporting them separately stops one axis from masking another.
 
 ## Gotchas
 
-- `git diff` omits untracked files. List them in every prompt, or new files go unreviewed.
+- No `git diff` includes untracked files. List them in every prompt, or new files go unreviewed.
+- A bare `git diff` shows only unstaged changes, and `git diff <ref>...HEAD` shows only commits, so either one silently drops staged fixes. Take every snapshot with `review-scope.sh`.
 - The plan and report describe intent and claims. They are not proof; the Spec brief tells the sub-agent to verify them, so do not soften that.
 - A false positive pasted into a PR/MR costs trust. Comment mode needs step 6 more than any other mode.
