@@ -7,7 +7,11 @@ These are the skills that I created myself and use on a daily basis. Copy and pa
 - `create-verification-skill` discovers how an application runs, generates a project-local `verify-<app>` skill and feature map, and proves one journey end to end. It follows the target repository's skill-location convention and asks when ambiguous.
 - `maintain-verification-skill` audits the generated skill against source and live behavior, correcting documentation and harness drift without changing product code.
 
-`plan-implementation` plans relevant runtime journeys. `implement-plan`, `implement-and-review`, and fix-mode `code-review` run them and retain evidence instead of handing routine smoke checks to you. They ask before creating a missing verification skill. Blocked verification is reported explicitly; read-only reviews remain read-only.
+`plan-implementation` plans relevant runtime journeys. `implement-plan` and fix-mode `code-review` run them and retain evidence instead of handing routine smoke checks to you. They ask before creating a missing verification skill. Blocked verification is reported explicitly; read-only reviews remain read-only.
+
+## Deprecated Skills
+
+Skills I no longer use live in the [`deprecated`](deprecated) folder. They are kept for reference and are no longer maintained.
 
 ## Acknowledgments
 * `create-verification-skill` and `maintain-verification-skill`: Adapted from the [pstack skills](https://github.com/cursor/plugins/tree/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack/skills) by [Lauren Tan (poteto)](https://github.com/poteto), distributed under the MIT license retained in each skill directory.
