@@ -17,7 +17,7 @@ A test earns its place only when it can catch a realistic regression that would 
 - Before writing a test, name the realistic bug it would catch. If you cannot name one, do not write the test and say why.
 - Config-only or one-line changes usually need no new test. Say so explicitly rather than adding one.
 - Test application behavior, business rules, and trust boundaries.
-- Do not write tests that mirror the implementation or data. Examples: asserting config, YAML, or constant values; asserting that a method returns the literal it hardcodes; asserting the contents of a file the test just read. A test that must be edited every time the code changes is not a test.
+- Do not write tests that mirror the implementation or data. Examples: asserting config, YAML, or constant values; asserting that a method returns the literal it hardcodes; asserting the contents of a file the test just read; computing the expected value with the same logic as the code (`expect(add(a, b)).toBe(a + b)`). Such a test passes by construction. Take expected values from an independent source: a known-good literal, a worked example, or the spec. A test that must be edited every time the code changes is not a test.
 - Do not cover the same behavior twice. If a lower-level test already covers a rule, a higher-level test must not re-check it.
 - If the real risk can only be covered by a heavier test that is not practical, do not substitute a shallow unit test. Use the project's verification skill to exercise the real user journey when feasible; otherwise report the coverage gap and unmet prerequisite explicitly.
 - When reviewing or cleaning up, deleting or merging low-value tests is a valid and encouraged outcome.
@@ -130,6 +130,6 @@ A genuinely long operation may justify a larger timeout, but only with evidence 
 
 ## Gotchas
 
-- Clean-code testing advice silently assumes millisecond unit tests. Applying "small focused tests" and "use data providers" to Drupal functional and kernel tests is what bloated ABC-718: 10 functional methods and 12 kernel runs added about 7 minutes to every deploy and made the suite 4x slower. See the worked example in `references/drupal.md`.
+- Clean-code testing advice silently assumes millisecond unit tests. Applying "small focused tests" and "use data providers" to Drupal functional and kernel tests is what bloated tests for previous work: 10 functional methods and 12 kernel runs added about 7 minutes to every deploy and made the suite 4x slower. See the worked example in `references/drupal.md`.
 - A test level is not chosen once per feature. One feature usually needs a thin top-level journey plus most of its rules tested one level down; writing every scenario at the level where the first test landed is the common mistake.
 - When asked to "add coverage" for a bug fix, extend the existing journey or case table first. Adding a new expensive method is the last resort.
