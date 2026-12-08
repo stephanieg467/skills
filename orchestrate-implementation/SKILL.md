@@ -2,6 +2,7 @@
 name: orchestrate-implementation
 description: Orchestrates a change end to end. An Opus subagent implements a brief, or runs implement-plan on a plan. Pi reviews the result with code-review, the same subagent fixes the issues, and the work is committed and pushed. Use when the user says "implement this brief, have Pi review it, then push", "orchestrate", or "run the implement/review/push loop". Not for small edits the user wants made directly.
 argument-hint: "<brief-path | inline task> | --plan <plan-path>  [--rounds N] [--no-push]"
+disable-model-invocation: true
 ---
 
 # Orchestrate Implementation
