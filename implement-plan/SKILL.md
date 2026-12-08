@@ -1,8 +1,7 @@
 ---
 name: implement-plan
-description: Executes an approved implementation plan from plan-implementation task by task. Each task is implemented, checked with its own Validate command, and committed before the next one starts. Ends with focused checks and agent-run project verification, an implementation report saved next to the plan, and a handoff to code-review.
+description: Executes an approved plan-implementation plan task by task, validating and committing each, then runs verification and saves a report beside the plan. Use when asked to implement, execute, or build from such a plan.
 argument-hint: "[path-to-plan]"
-disable-model-invocation: true
 ---
 
 # Implement Plan
