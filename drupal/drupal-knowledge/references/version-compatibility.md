@@ -31,7 +31,7 @@ Apply automatic fixes with Drupal Rector (`palantirnet/drupal-rector`), then rev
 1. Update to the latest 10.x minor and clear all deprecation warnings in custom code.
 2. Confirm every contrib module has a D11-compatible release, or a patch for it.
 3. Confirm the hosting PHP version is 8.3+.
-4. Update core with Composer (see the `drupal-update-modules` skill), then run `drush updb -y` and `drush cex -y`.
+4. Ask the user to run the `/drupal-update-modules` skill to update core, then run `drush updb -y` and `drush cex -y`.
 5. Test in a non-production environment.
 
 ## Recipes (10.3+)

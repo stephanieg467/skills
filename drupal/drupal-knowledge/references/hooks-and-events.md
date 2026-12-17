@@ -41,6 +41,7 @@ Keep a procedural function marked `#[LegacyHook]` that delegates to the class. V
 ```php
 // my_module.module
 use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\node\NodeInterface;
 use Drupal\my_module\Hook\MyModuleHooks;
 
 #[LegacyHook]

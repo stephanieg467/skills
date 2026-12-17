@@ -1,6 +1,6 @@
 ---
 name: drupal-knowledge
-description: Drupal 10/11 development conventions, gotchas, and CLI workflows. Use whenever writing, reviewing, debugging, or planning code in a Drupal site or module, even when the user does not say "Drupal". Triggers include custom modules or themes, hooks, services, plugins, blocks, forms, controllers, routes, entities, fields, content types, config schema or config export, render arrays, cache tags, Twig templates, translation, Drush, Composer `drupal/*` packages, PHPCS/PHPStan on Drupal code, D10 to D11 upgrades, recipes, and files such as `*.info.yml`, `*.module`, `*.services.yml`, `*.routing.yml`, or `config/sync/*.yml`.
+description: Drupal 10/11 development conventions, gotchas, and CLI workflows. Use whenever writing, reviewing, debugging, or planning code in a Drupal site or module, even when the user does not say "Drupal". Triggers include custom modules or themes, hooks, services, plugins, blocks, forms, controllers, routes, entities, fields, content types, config schema or config export, render arrays, cache tags, JSON:API or GraphQL endpoints, Next.js revalidation, Commerce prices and carts, Twig templates, translation, Drush, Composer `drupal/*` packages, PHPCS/PHPStan on Drupal code, D10 to D11 upgrades, recipes, and files such as `*.info.yml`, `*.module`, `*.services.yml`, `*.routing.yml`, or `config/sync/*.yml`.
 ---
 
 # Drupal Development
@@ -24,18 +24,18 @@ Command examples in `references/` are written without a prefix; add the prefix a
 3. **Scaffold, then customize.** If the task creates a standard structure (module, form, plugin, service, entity, test), generate it with `drush generate` and edit the result. Create fields with `drush field:create`, not hand-written YAML. See `references/drush-scaffolding.md`.
 4. **Implement** following the core rules below and the relevant reference file.
 5. **Export config.** If the change altered active configuration, run `drush cex -y` and review the diff. Do not commit unrelated config changes that were already in the diff.
-6. **Verify.** From the project root, run `scripts/run-checks.sh <path-to-changed-module>` (add `--tests` if the module has tests). Fix every error and run it again until it passes. If it reports that no checks ran, tell the user which tools are missing. Then `drush cr` and smoke-test the change.
+6. **Verify.** Run `scripts/run-checks.sh` from this skill's directory, not the project's `scripts/` folder. Call it by its full path from the project root (the directory with `composer.json`): `<skill-dir>/scripts/run-checks.sh <path-to-changed-module>` (add `--tests` if the module has tests). Fix every error and run it again until it passes. If it reports that no checks ran, tell the user which tools are missing. Then `drush cr` and smoke-test the change.
 
 ## Core rules
 
 - Inject dependencies through the constructor. Use `\Drupal::service()` only in procedural code (`.module`, `.install`, `.theme`) where injection is impossible.
 - Use PHP attributes, not annotations, for new plugins.
 - Put new hook implementations in `src/Hook/` classes with `#[Hook]` when the module targets 11.1+. If the module also supports 10.x or 11.0, follow the compatibility pattern in `references/hooks-and-events.md`.
-- Give every render array correct `#cache` tags, contexts, and max-age. See `references/caching.md`.
+- Give every render array and every API response correct cache tags, contexts, and max-age. See the caching references below.
 - Pass every user-facing string through the translation API. See `references/translation-and-twig.md`.
 - Define a config schema for every piece of custom configuration. Missing schema breaks config translation and fails kernel tests with strict schema checking.
 - Use the database API or entity queries with placeholders. Never concatenate input into SQL.
-- Check access on every route (`_permission`, `_entity_access`, or a custom access checker). Entity queries must set `->accessCheck(TRUE|FALSE)` explicitly.
+- Check access on every route (`_permission`, `_entity_access`, or a custom access checker).
 
 ## References
 
@@ -44,7 +44,9 @@ Read only the file the task needs.
 - `references/contrib-research.md` — read when deciding between contrib, a recipe, a patch, or custom code.
 - `references/module-code-patterns.md` — read when writing services, routes, controllers, forms, plugins, config schema, or database queries.
 - `references/hooks-and-events.md` — read when implementing a hook or an event subscriber, or choosing between them.
-- `references/caching.md` — read when building render arrays, blocks, controllers, JSON responses, lazy builders, or `#access` checks, or when debugging stale output.
+- `references/caching.md` — read for any cached output (HTML, JSON, GraphQL), Commerce prices or carts, or stale output. Then read the file below that matches what the code returns:
+  - `references/render-caching.md` — the code builds HTML: render arrays, blocks, controllers, formatters, preprocess, lazy builders, or `#access`.
+  - `references/decoupled-apis.md` — the code returns JSON:API, GraphQL, or custom JSON, or the site feeds a Next.js front end (the `next` module, revalidation).
 - `references/translation-and-twig.md` — read when writing user-facing strings or Twig templates.
 - `references/drush-scaffolding.md` — read when generating code, creating content types or fields, or generating test content.
 - `references/version-compatibility.md` — read when targeting both D10 and D11, removing deprecations, upgrading core, or applying recipes.
@@ -57,10 +59,7 @@ Read only the file the task needs.
 - Generator names changed in Drush 12 (DCG 3). Use `form:simple`, `form:config`, `service:custom`, `service:event-subscriber`, `entity:content`. Run `drush generate` with no arguments to list the real names instead of guessing.
 - OOP hooks (`#[Hook]` in `src/Hook/`) require Drupal 11.1. On 10.x or 11.0 the class is ignored silently and the hook never runs.
 - `hook_install`, `hook_update_N`, and `hook_post_update_NAME` cannot be OOP hooks. Keep them in `.install` and `.post_update.php`.
-- Internal Page Cache ignores `max-age` for anonymous users. Content that must expire for anonymous visitors needs cache tags that get invalidated, or the `page_cache_kill_switch` service.
-- Cache metadata on a variable you return separately is lost. Cache metadata only bubbles when it is attached to the render array that is actually rendered; use `CacheableMetadata::createFromObject($entity)->applyTo($build)`.
-- `#lazy_builder` arguments must be scalars (string, int, float, bool, `NULL`). Pass an entity ID and load the entity in the callback.
-- In Twig, do not add `|raw` to render arrays or `{{ content }}`. They are already safe; `|raw` on a string bypasses autoescaping and opens XSS.
+- Internal Page Cache keys anonymous responses, including API GET requests, on the URL alone. It ignores `max-age`, cache contexts, and request headers. If anonymous output must expire, or varies by anything other than the URL, use cache tags that get invalidated, `no_cache: TRUE` on the route, or the `page_cache_kill_switch` service.
 - Entity queries throw an exception on D10+ if `accessCheck()` is not called. Set it explicitly, even when the answer is `FALSE`.
 - New services, routes, hooks, or plugin classes are invisible until the cache is rebuilt. Run `drush cr` before concluding that code does not work.
 - `drush cex` exports all active config, including changes someone made through the UI. Review `git diff config/` and drop anything unrelated to the task.

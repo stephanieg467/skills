@@ -10,12 +10,25 @@
 
 set -u
 
-target="${1:-}"
+usage="Usage: run-checks.sh <path-to-module-or-theme> [--tests]"
+target=""
 run_tests=0
-[[ "${2:-}" == "--tests" ]] && run_tests=1
+for arg in "$@"; do
+  case "$arg" in
+    --tests) run_tests=1 ;;
+    -*) echo "Unknown option '$arg'. $usage" >&2; exit 2 ;;
+    *)
+      if [[ -n "$target" ]]; then
+        echo "Only one path is allowed; got '$target' and '$arg'. $usage" >&2
+        exit 2
+      fi
+      target="$arg"
+      ;;
+  esac
+done
 
 if [[ -z "$target" ]]; then
-  echo "Usage: run-checks.sh <path-to-module-or-theme> [--tests]" >&2
+  echo "$usage" >&2
   exit 2
 fi
 if [[ ! -f composer.json ]]; then
@@ -28,29 +41,36 @@ if [[ ! -e "$target" ]]; then
 fi
 
 if [[ -f .lando.yml ]]; then
-  run() { lando php "$@"; }
+  php_cmd="lando php"
   env_name="lando"
 elif [[ -d .ddev ]]; then
-  run() { ddev exec php "$@"; }
+  php_cmd="ddev exec php"
   env_name="ddev"
 else
-  run() { php "$@"; }
+  php_cmd="php"
   env_name="host"
 fi
+run() { $php_cmd "$@"; }
 echo "Environment: $env_name"
 
 failed=()
 ran=0
 
 echo
-echo "== PHPCS (Drupal, DrupalPractice) =="
+echo "== PHPCS =="
 if [[ -x vendor/bin/phpcs ]]; then
-  # Extensions match drupal/coder's recommended list for Drupal code.
+  if [[ -f phpcs.xml || -f phpcs.xml.dist || -f .phpcs.xml || -f .phpcs.xml.dist ]]; then
+    echo "Using the project's PHPCS ruleset."
+    phpcs_args=()
+  else
+    # Extensions match drupal/coder's recommended list for Drupal code.
+    echo "No project ruleset found; using Drupal,DrupalPractice."
+    phpcs_args=(--standard=Drupal,DrupalPractice
+      --extensions=php,module,inc,install,test,profile,theme,info,yml)
+  fi
   ran=$((ran + 1))
-  if ! run vendor/bin/phpcs --standard=Drupal,DrupalPractice \
-      --extensions=php,module,inc,install,test,profile,theme,info,yml \
-      -p "$target"; then
-    failed+=("phpcs (try: vendor/bin/phpcbf --standard=Drupal,DrupalPractice $target)")
+  if ! run vendor/bin/phpcs "${phpcs_args[@]}" -p "$target"; then
+    failed+=("phpcs (try: $php_cmd vendor/bin/phpcbf ${phpcs_args[*]:+${phpcs_args[*]} }$target)")
   fi
 else
   echo "SKIPPED: vendor/bin/phpcs missing. Install with: composer require --dev drupal/coder"
@@ -77,6 +97,12 @@ if [[ $run_tests -eq 1 ]]; then
     if [[ ! -f phpunit.xml && ! -f phpunit.xml.dist ]]; then
       for core in web/core docroot/core core; do
         [[ -f "$core/phpunit.xml" || -f "$core/phpunit.xml.dist" ]] && config_args=(-c "$core") && break
+      done
+      # Core's config leaves these empty; kernel and functional tests fail without them.
+      for var in SIMPLETEST_DB SIMPLETEST_BASE_URL; do
+        if [[ -z "$(run -r "echo getenv('$var');")" ]]; then
+          echo "WARNING: no project phpunit.xml and $var is not set in the $env_name environment. Kernel and functional tests will fail; unit tests still run."
+        fi
       done
     fi
     ran=$((ran + 1))

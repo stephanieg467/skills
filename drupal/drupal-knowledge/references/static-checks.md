@@ -2,7 +2,7 @@
 
 Writing and running Drupal tests is covered by the `testing-standards` skill (`references/drupal.md`). This file covers only static analysis.
 
-Run `scripts/run-checks.sh` (see SKILL.md). It runs the checks below with the right environment prefix.
+Run `scripts/run-checks.sh` from this skill's directory, not the project's `scripts/` folder. Call it by its full path from the project root (the directory with `composer.json`): `<skill-dir>/scripts/run-checks.sh <path-to-changed-module>`. It runs the checks below with the right environment prefix.
 
 - PHPCS with `Drupal,DrupalPractice` standards (`drupal/coder`). Auto-fix with `phpcbf`, then fix the rest by hand.
 - PHPStan, if the project has a `phpstan.neon` or `phpstan.neon.dist`.

@@ -24,7 +24,7 @@ Rules:
 
 ## Twig
 
-- Output is autoescaped. Do not add `|escape`, and do not add `|raw` to render arrays; it bypasses autoescaping.
+- Output is autoescaped. Do not add `|escape`, and do not add `|raw` to render arrays or `{{ content }}`; they are already safe, and `|raw` on a string bypasses autoescaping and opens XSS.
 - Attach CSS and JS through a library: `{{ attach_library('my_module/my-library') }}`. Never inline `<script>` or `<style>`.
 - Render a single field with `{{ content.field_name }}`. Use `{{ content|without('field_name') }}` to render the rest.
 - Do business logic in a preprocess hook or a render array, not in the template.

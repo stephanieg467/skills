@@ -22,7 +22,7 @@ Present two or three candidates with the evidence above and a recommendation. Le
 
 1. Configuring an installed module.
 2. Installing a healthy contrib module or applying a recipe.
-3. Patching a contrib module that nearly fits, and contributing the patch upstream (see the `drupalorg-contrib` skill).
+3. Patching a contrib module that nearly fits, and contributing the patch upstream. Suggest the user run the `/drupalorg-contrib` skill for the upstream issue and merge request.
 4. Extending a contrib module through its hooks, events, or plugins in a small custom module.
 5. Writing custom code.
 
