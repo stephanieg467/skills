@@ -11,6 +11,7 @@ Load before editing: <companion skills>.
 Rules:
 - Do not commit, stage, stash, reset, or checkout. To see the previous version of a file, run `git show HEAD:<file>`.
 - Lint suppressions and `SAFETY:` comments: <policy from Inherited Decisions>.
+- If the task conflicts with a rule in a loaded skill and Inherited Decisions records no user-approved exception, stop and report the conflict instead of implementing it.
 
 Done criteria:
 - `<task Validate command>` passes.

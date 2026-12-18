@@ -16,7 +16,7 @@ If `$ARGUMENTS` is empty or the file cannot be read, ask for the plan path befor
 2. Spot-check the `path:line` references in Implementation Evidence against the current worktree. Plans go stale; a moved symbol is fine, a missing contract is not.
 3. If a task has no **Validate** command, use a static check of its touched files (lint, type check, or syntax check).
 4. If the plan conflicts with the code in a way that changes an inherited decision, a contract, or scope, stop and ask before editing.
-5. Load the companion skills. List the file types and kinds of change the tasks involve, then invoke every available skill whose description matches them before starting Task 1. For example: `typescript-best-practices` for `.ts`/`.tsx` files, `testing-standards` for any test or fixture change, `code-comments` for new or changed functions and modules, and a framework skill (React, MUI, Drupal, and so on) for the code it covers. Follow them while you implement each task. If a companion skill conflicts with the plan's Inherited Decisions or the repository's conventions, the plan wins; record the conflict in the report.
+5. Load the companion skills. List the file types and kinds of change the tasks involve, then invoke every available skill whose description matches them before starting Task 1. For example: `typescript-best-practices` for `.ts`/`.tsx` files, `testing-standards` for any test or fixture change, `code-comments` for new or changed functions and modules, and a framework skill (React, MUI, Drupal, and so on) for the code it covers. Follow them while you implement each task. If a companion skill conflicts with the repository's documented conventions, the repository wins; record the conflict in the report. If a task conflicts with a companion skill's rule, stop and ask the user, unless the plan records that exception as user-approved under Inherited Decisions. A plan that only lists the skill has not approved an exception to it.
 
 ## 2. Prepare the branch
 
@@ -131,6 +131,7 @@ Next: `/code-review <plan-path> <plan-dir>/<plan-slug>.report.md`
 ## Gotchas
 
 - `plan-implementation` puts tests inside each task. Writing all tests after the last task breaks the per-task Validate gate.
+- A plan once told the implementer to export an internal function solely so a test could reach it, against `testing-standards`. Following the plan there was wrong: the plan decides what to build; it does not grant permission to break a standard.
 - A loaded workflow skill does not switch off the others. Passing Validate commands, lint, and type checks do not prove the code meets the standards in `typescript-best-practices`, `testing-standards`, and similar skills; load them in step 1.5, not after the fact.
 - Plan files and reports are working artifacts and must never be committed. A blanket `git add -A` or `git commit -a` will pick them up, along with the user's unrelated changes, so stage explicit paths.
 - Runtime journeys are the agent's responsibility, including smoke checks in older plans. A generated skill or passing unit test does not prove a user journey; report only what was actually driven.

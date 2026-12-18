@@ -96,6 +96,8 @@ Do not forward sub-agent output mechanically. Check each finding against the rev
 - **reject**: wrong, speculative, not caused by the review target, or pure taste. Note why in one line.
 - **escalate**: needs a product, API, scope, or architecture decision from the user.
 
+Do not reject a Standards finding because the plan, report, or ticket asked for that code. Only an exception the plan records as user-approved does that; otherwise accept the finding and note that the plan caused it.
+
 Merge duplicates within an axis and keep the sub-agent's severity unless verification changes it. Keep the accepted and escalated findings as a numbered list; later rounds update it instead of rediscovering them.
 
 Present the accepted findings under `## Standards`, `## Spec`, and `## Technical` headings, ordered by severity. Do **not** merge or rerank findings across axes. Follow with rejected findings (one-line reason each) and escalated ones.

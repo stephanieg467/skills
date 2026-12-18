@@ -56,7 +56,7 @@ it('calls db.query with ORDER BY created_at DESC', async () => {
 });
 ```
 
-Test through the public API. Do not test private methods directly.
+Test through the public API. Do not test private methods directly. Do not export or widen the visibility of production code solely so a test can reach it. Test it through the public function that uses it instead. If it deserves its own tests, extract it into a module whose public API it is.
 
 ### DAMP over DRY
 

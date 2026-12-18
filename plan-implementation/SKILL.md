@@ -57,13 +57,15 @@ Link findings to `path:line-line` ranges or named symbols and summarize why each
 
 Require concise, source-linked findings and verify load-bearing claims.
 
-Before designing, load every available skill whose description matches the affected surfaces, even when the workflow or upstream docs do not name it:
+Before designing, load every available skill whose description matches the files the plan will touch or the kind of change, even when the workflow or upstream docs do not name it.:
 
+- the language skill for the touched files (e.g. `typescript-best-practices` for `.ts` and `.tsx`);
 - the platform or framework skill (e.g. WordPress, Drupal);
-- testing standards, if the plan adds or changes tests;
+- `testing-standards`, if the plan adds or changes tests;
+- `code-comments`, if the plan adds or changes functions or modules;
 - design vocabulary, if the plan adds or reshapes modules or seams.
 
-Apply their guidance to the approach, tasks, and test choices.
+Treat their rules as constraints on the plan, not background reading. Check every planned decision, especially each test's level, seam, and setup, against the loaded rules before writing it into a task. If the best approach would break a rule, raise it as a question in step 3. A plan may prescribe an exception only after the user approves it explicitly, and must record it under Inherited Decisions.
 
 ### 3. Resolve Implementation-Changing Questions — Gate
 
@@ -117,7 +119,9 @@ Use the structure below adaptively. Omit empty or irrelevant sections rather tha
 
 <Approved architecture, ADRs, repository rules, and contracts this work must preserve, with links.>
 
-<Skills loaded and applied, e.g. platform, testing, design.>
+<Skills loaded, e.g. language, platform, testing, design.>
+
+<Approved exceptions to a skill's rule: the rule, the reason, and the user's approval. Omit when none.>
 
 ## Implementation Evidence
 
@@ -188,7 +192,7 @@ Before writing, verify that:
 
 - implementation-changing decisions are resolved or explicitly approved assumptions;
 - inherited architecture and repository standards remain intact;
-- matching platform, testing, and design skills were loaded and their guidance applied;
+- every matching skill was loaded, and no task breaks one of its rules except through a recorded, user-approved exception;
 - tasks are concrete, scoped, and dependency-aware;
 - every task has a Validate command;
 - evidence links target the relevant source ranges or symbols;
@@ -197,3 +201,8 @@ Before writing, verify that:
 - the plan does not require unrelated refactoring or broad reading.
 
 After writing, report the plan path, approach, key risks or assumptions, runtime verification journeys, and any verification blockers. The implementer should still verify targeted source context and commands against the current worktree before editing.
+
+## Gotchas
+
+- Listing a skill under Inherited Decisions does not mean the plan follows it. A plan that claimed to apply `testing-standards` still told the implementer to export an internal function so a test could reach it, which that skill forbids, and both the implementer and the reviewer treated the plan as permission. Check each test task against the skill's rules, not just its name.
+- Language skills such as `typescript-best-practices` trigger on writing `.ts` files, which planning never does. Load them anyway when the plan's tasks will touch those files, because their rules shape contracts and types in the plan.
