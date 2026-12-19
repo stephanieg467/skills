@@ -26,6 +26,10 @@ Treat approved architecture, accepted ADRs, repository standards, and relevant e
 
 Do not reopen inherited decisions without new evidence or explicit user direction. If the request requires a deviation, surface it as an approval-blocking question rather than silently diverging.
 
+## Asking the User
+
+Whenever you need anything from the user (an answer, a clarification, a decision, or an approval), or you are unsure what they intend, ask through `understand-intent`. This skill decides what to ask; `understand-intent` decides how.
+
 ## Workflow
 
 ### 1. Establish Intent and Boundaries
@@ -57,8 +61,9 @@ Link findings to `path:line-line` ranges or named symbols and summarize why each
 
 Require concise, source-linked findings and verify load-bearing claims.
 
-Before designing, load every available skill whose description matches the files the plan will touch or the kind of change, even when the workflow or upstream docs do not name it.:
+Before designing, load every available skill whose description matches the files the plan will touch or the kind of change, even when the workflow or upstream docs do not name it:
 
+- `understand-intent`, always;
 - the language skill for the touched files (e.g. `typescript-best-practices` for `.ts` and `.tsx`);
 - the platform or framework skill (e.g. WordPress, Drupal);
 - `testing-standards`, if the plan adds or changes tests;
@@ -69,13 +74,12 @@ Treat their rules as constraints on the plan, not background reading. Check ever
 
 ### 3. Resolve Implementation-Changing Questions — Gate
 
-After reconnaissance, ask one small numbered cluster of questions only for choices whose answers would change implementation. Typical topics are scope boundaries, competing repository patterns, contract shape, failure behavior, or measurable acceptance behavior.
+After reconnaissance, ask through `understand-intent`, only about choices whose answers would change implementation. Typical topics are scope boundaries, competing repository patterns, contract shape, failure behavior, or measurable acceptance behavior.
 
 For each question:
 
 - cite the evidence that created the choice;
-- present the material options;
-- recommend a default with its trade-off.
+- present the material options.
 
 Then stop and wait. Do not ask about facts that are discoverable or decisions already settled upstream. If nothing material remains open, say so and proceed.
 

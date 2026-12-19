@@ -42,6 +42,7 @@ Attach evidence (repo paths, document titles, links, tool results, primary sourc
 
 Load each skill below when its condition applies, even if the input does not mention it:
 
+- `understand-intent` — always, at the start. This skill decides what to ask; `understand-intent` decides how.
 - `domain-modeling` — before reading or proposing changes to `GLOSSARY.md`, `GLOSSARY-MAP.md`, or ADRs. It owns their formats and the test for when a decision deserves an ADR.
 - `codebase-design` — when a decision adds or reshapes modules, interfaces, or seams. Use its deep-module vocabulary in options and recommendations.
 - `research` — when a consequential decision depends on current external facts such as pricing, limits, or vendor guarantees. Run it in the background and keep working on independent decisions.
@@ -52,7 +53,7 @@ Hand off instead of loading: `create-prd` when product intent is insufficient, a
 
 ## Workflow
 
-Whenever user input or approval is required, ask a small round of questions, end the turn, and wait.
+Whenever you need anything from the user (an answer, a clarification, a decision, or an approval), or you are unsure what they intend, ask through `understand-intent`, end the turn, and wait.
 
 ### 1. Orient
 
@@ -111,7 +112,7 @@ If a proposal conflicts with an existing ADR, surface the conflict immediately w
 
 ### 5. Work the Frontier in Small Rounds
 
-Ask two to four independent frontier questions per round, or fewer when fewer are ready:
+Ask two to four independent frontier questions per round, or fewer when fewer are ready. Show the recommendation inline, as in this template, because architecture choices benefit from the expert view up front:
 
 ```markdown
 ### Q1 — <decision>

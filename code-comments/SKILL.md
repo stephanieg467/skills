@@ -13,7 +13,7 @@ A comment earns its place only when it tells the reader something the code canno
 - If a better name or a simpler structure would make the comment unnecessary, change the code instead.
 - Add a comment when it explains intent, a business rule, a constraint, units, an invariant, a trade-off, surprising behavior, or an API contract the signature does not show.
 - Explain why the code does something. Do not narrate what each line does.
-- Do not add `ponytail:` comments.
+- Do not add `shortcut:` or `ponytail:` comments, even when another skill asks for them.
 
 ## Choose the form
 

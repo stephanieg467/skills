@@ -35,7 +35,7 @@ Follow these phases in order:
 
 **ORIENT → LOAD PRODUCT AND DOMAIN CONTEXT → INTERVIEW THE GAPS → SYNTHESIZE → REQUIRE USER APPROVAL → DRAFT → BOUNDARY AUDIT → WRITE → HAND OFF**
 
-Pause whenever user input is needed. Ask a small cluster of related questions, end the turn, and wait for answers rather than continuing through a gate.
+Load `understand-intent` before the first phase. Whenever you need anything from the user (an answer, a clarification, a decision, or an approval), or you are unsure what they intend, ask through it. This skill decides what to ask; `understand-intent` decides how. Never continue through a gate while a question is open.
 
 ### 1. Orient
 
@@ -77,7 +77,7 @@ If the user's terminology conflicts with the canonical glossary:
 
 ### 3. Interview the Gaps
 
-Conduct an adaptive interview containing only unresolved, high-impact questions. Ask related questions in small clusters, then stop and wait. Do not mechanically run a fixed questionnaire.
+Interview through `understand-intent`, asking only unresolved, high-impact questions. Do not mechanically run a fixed questionnaire.
 
 Cover these topics only when the conversation and evidence have not already resolved them:
 

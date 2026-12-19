@@ -1,6 +1,6 @@
 ---
 name: understand-intent
-description: Interviews the user until the agent and the user share a full understanding of their intent, asking only questions whose answers change the outcome, Socratically, without anchoring them on a recommendation. Use when another skill needs the user's intent settled before acting, when a request has several plausible readings, or when the user says "make sure you understand", "ask me questions", "interview me", "grill me", or "check we're on the same page".
+description: Interviews the user until the agent and the user share a full understanding of their intent, asking only questions whose answers change the outcome, Socratically, without anchoring them on a recommendation. Use whenever a workflow skill is about to ask the user anything, clarify a requirement, request a decision or approval, or is unsure what they intend; when a request has several plausible readings, or when the user says "make sure you understand", "ask me questions", "interview me", "grill me", or "check we're on the same page".
 ---
 
 # Understand Intent
@@ -28,6 +28,8 @@ A recommendation shown next to a question anchors the user's answer. So:
 
 If the user has no view or asks for your recommendation, give it straight away.
 
+If a calling skill tells you to show its recommendation alongside the question, follow it.
+
 A round:
 
 ```
@@ -46,6 +48,8 @@ The next message, before the new round:
 ## Finish
 
 When nothing open would change the outcome, give a final playback: the goal, the decisions, and the remaining assumptions. Ask the user to confirm it. Do not act until they do. If they correct it, update the playback and ask again.
+
+If a calling skill defines its own synthesis or approval step, that synthesis is your final playback. Do not confirm twice.
 
 ## Gotchas
 

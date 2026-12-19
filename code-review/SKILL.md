@@ -100,6 +100,8 @@ Do not reject a Standards finding because the plan, report, or ticket asked for 
 
 Merge duplicates within an axis and keep the sub-agent's severity unless verification changes it. Keep the accepted and escalated findings as a numbered list; later rounds update it instead of rediscovering them.
 
+Write every report and comment in plain, everyday language with short sentences.
+
 Present the accepted findings under `## Standards`, `## Spec`, and `## Technical` headings, ordered by severity. Do **not** merge or rerank findings across axes. Follow with rejected findings (one-line reason each) and escalated ones.
 
 End with:
@@ -117,7 +119,7 @@ Make no changes. Instead of the report, output only the accepted findings as com
 Required: `applyDiscount()` reads `$cart->total` before `recalculate()` runs, so a coupon added in the same request applies to the stale total. Moving the call below `recalculate()` on line 91 fixes it, and a test adding a coupon and an item in one request would catch a regression.
 ````
 
-- Write each comment to the code, not the author, in plain direct sentences.
+- Write each comment to the code, not the author.
 - Say what is wrong, why it matters, and the smallest fix.
 - If the fix is an exact small replacement, add a `suggestion` block (GitHub: ```` ```suggestion ````, GitLab: ```` ```suggestion:-0+0 ````).
 

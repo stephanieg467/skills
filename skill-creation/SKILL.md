@@ -22,10 +22,10 @@ Frontmatter fields:
 
 ```yaml
 ---
-name: skill-name            # max 64 chars: lowercase letters, numbers, hyphens; no XML tags, no "anthropic" or "claude"
-description: What it does and when to use it.  # required, max 1,024 chars, no XML tags; prefer short and concise
-argument-hint: "[optional: what $ARGUMENTS should contain]"
-disable-model-invocation: true   # optional: only the user may invoke it
+name: skill-name            # 1-64 chars, matches the parent directory; lowercase letters, numbers, single hyphens (none leading, trailing, or doubled); no XML tags, no "anthropic" or "claude"
+description: What it does and when to use it.  # required, 1-1,024 chars, no XML tags; prefer short and concise
+argument-hint: "[optional: what $ARGUMENTS should contain]"   # Claude Code only
+disable-model-invocation: true   # optional, only the user may invoke it
 ---
 ```
 
@@ -33,7 +33,7 @@ disable-model-invocation: true   # optional: only the user may invoke it
 
 The model reads only the name and description when deciding whether to load a skill. Write the description around the user's intent, not the implementation: "Use when creating a new article" beats "Article generation pipeline using the CMS API". Write it in the third person ("Processes Excel files…", not "I can help…" or "You can use this to…"); it is injected into the system prompt, and a mixed point of view hurts discovery.
 
-Models tend to under-trigger, so be slightly pushy. Name the situations, phrasings, and synonyms that should activate the skill, including cases where the user does not say the obvious keyword. Put all "when to use" guidance in the description, not the body; the body is not read until after the decision is made.
+Name the categories of intent that should activate the skill, including cases where the user does not say the obvious keyword. If a realistic neighboring task could trigger the skill by mistake, add a short exclusion. Tune the description from observed misses and false triggers rather than assuming a direction: aggressive wording makes current models over-trigger, so add urgency ("even a small change") only where real requests were missed. Put all "when to use" guidance in the description, not the body; the body is not read until after the decision is made.
 
 If the skill has disable-model-invocation: true, then the description doesn't need to include the "when to use" guidance, but it should still describe the skill's purpose and what it does.
 
@@ -43,15 +43,16 @@ Do not let the model invent the skill's content. Source it from domain knowledge
 
 ## 3. Spend context wisely
 
-Keep SKILL.md under 500 lines (roughly 5,000 tokens). Anything longer raises cost on every invocation and degrades performance by crowding out the task itself. Assume the model is already very capable, and test each piece of content: Does the model really need this explanation? Can I assume it already knows this? Does this paragraph justify its token cost? Prefer one clear instruction over three overlapping ones.
+Keep SKILL.md under 500 lines (roughly 5,000 tokens). Anything longer raises cost on every invocation and degrades performance by crowding out the task itself. Assume the model is already very capable, and test each piece of content: Does the model really need this explanation? Can I assume it already knows this? Does this paragraph justify its token cost? Prefer one clear instruction over three overlapping ones. Length alone is not the defect, though: an unneeded line only wastes tokens, while an outdated one actively misleads.
 
-Spend the lines on knowledge that pushes the model out of its default way of thinking, not on what it would do anyway. A frontend design skill, for example, earns its place by steering away from the Inter font and purple gradients.
+Spend the lines on knowledge that pushes the model out of its default way of thinking, not on what it would do anyway. A frontend design skill, for example, earns its place by naming the specific visual defaults the current model reaches for and steering away from them.
 
 ## 4. Use progressive disclosure
 
 Move large or rarely needed material into `references/`. Keep in SKILL.md only what every invocation needs. The model then loads a reference only for the tasks that require it.
 
 - Link every reference file directly from SKILL.md, with one line saying when to read it.
+- Reference bundled files with paths relative to the skill directory, using forward slashes.
 - Do not link from one reference file to another. The model may preview a nested file only partially, for example with `head -100`, and miss content.
 - If a reference file is longer than about 100 lines, start it with a short table of contents. The model then sees the full scope even when it reads only part of the file.
 - Name files after their content, such as `references/form-validation-rules.md` rather than `doc2.md`, and organize directories by domain or feature.
@@ -70,7 +71,7 @@ Over-specifying an open field wastes context and breaks on cases the rules did n
 
 ## 6. Use deterministic scripts
 
-Put code in `scripts/` for two reasons. First, narrow-bridge steps that must not be improvised, such as math, strict data transforms, or exact command sequences, need a script: natural-language instructions are re-interpreted on every run, while a script produces the same result every time. Second, helper scripts and libraries let the model spend its turns on composition, deciding what to do next, instead of reconstructing boilerplate.
+Put code in `scripts/` for two reasons. First, narrow-bridge steps that must not be improvised, such as math, strict data transforms, or exact command sequences, need a script: natural-language instructions are re-interpreted on every run, while a script produces the same result every time. Second, small helper scripts let the model spend its turns on composition, deciding what to do next, instead of reconstructing boilerplate. Reuse existing project tools before adding a script, and keep general-purpose library code in the project rather than in the skill.
 
 - Say whether the model should run the script ("Run `scripts/x.py` to …") or read it as reference ("See `scripts/x.py` for the algorithm"). Prefer running, because only the output uses context.
 - Handle expected errors inside the script instead of failing and leaving the model to work them out.
@@ -79,23 +80,25 @@ Put code in `scripts/` for two reasons. First, narrow-bridge steps that must not
 - List the packages the script needs and the command to install them. Do not assume they are installed.
 - If an operation is batch or destructive, use plan, validate, then execute: the model writes a plan file, a script validates it, and only then are the changes applied.
 
-## 7. Give workflows steps and feedback loops
+## 7. Add feedback loops and test the skill
 
-- If a task has several steps, number them.
-- If a task is long or complex, give a checklist the model copies into its response and ticks off as it goes.
-- If quality matters, add a loop: run the check, fix the errors, and run the check again. Continue only when the check passes. The check can be a script (§6) or a reference document the model compares its output against.
+Number steps only where their order matters. For judgment work, state the goal, the constraints, and how to check the result; the model's own plan usually beats a scripted one.
+
+If quality matters, add a loop: run the check, fix the cause, and run the check again. Continue only when the check passes. If a prerequisite is unavailable, or the same failure repeats with no new fix to try, stop and report the blocker. The check can be a script (§6) or a reference document the model compares its output against.
+
+Test the skill itself, not only its output. In fresh sessions on the target model, run requests that should trigger it, requests that should not, and past failure cases, and compare the results with and without the skill. Keep the cases that catch regressions and rerun them after each change.
 
 ## 8. Provide templates and examples for output
 
-When the response must follow a specific shape, put the template in `assets/` or inline it in SKILL.md and tell the model to fill it in. A concrete template reduces variance and hallucinated structure far more than a prose description of the format. Match the template's strictness to the need: say "ALWAYS use this exact structure" for strict formats, or "a sensible default; adapt as needed" for flexible ones.
+When the response must follow a specific shape, put the template in `assets/` or inline it in SKILL.md and tell the model to fill it in. A concrete template reduces variance and hallucinated structure far more than a prose description of the format. Match the template's strictness to the need: say "Use this exact structure" for strict formats, or "a sensible default; adapt as needed" for flexible ones.
 
-If the output depends on style, such as commit messages, give two or three example input and output pairs. Concrete examples convey style better than a template or a prose description.
+If the output depends on style, such as commit messages, give two or three deliberately varied input and output pairs, labeled as illustrative. The model copies their length, tone, and structure, so vary whatever is allowed to vary.
 
 ## 9. Write down gotchas
 
-Give every skill a Gotchas section. Gotchas are the highest-signal content in a skill: they come from real failure points, the mistakes the model would otherwise make again. Add to the section each time a new failure is observed.
+Add a Gotchas section once there are observed failures worth keeping. Gotchas are the highest-signal content in a skill: they come from real failure points, the mistakes the model would otherwise make again. Add a gotcha when a failure would recur across sessions, not just in the one session that hit it. When the model changes, re-test old gotchas and drop those that no longer reproduce.
 
-Explicit negative constraints are unusually effective at preventing recurring errors. State the reason where possible so the model can generalize instead of pattern-matching. Make each gotcha as specific as these:
+Write a prohibition only for a failure you have seen on the current model; forbidding a mistake the model was not going to make can steer it toward that mistake. State the reason so the model can generalize instead of pattern-matching. Make each gotcha as specific as these:
 
 - "The `subscriptions` table is append-only. The row you want is the one with the highest version, not the most recent `created_at`."
 - "This field is called `@request_id` in the API gateway and `trace_id` in the billing service. They're the same value."
@@ -117,24 +120,26 @@ A skill can keep its own data between runs in an append-only log, JSON files, or
 
 Dense instructions get misread by the model and are hard for humans to maintain. Write for a reader who follows every word.
 
-- **One rule per bullet, as a full sentence.** Avoid slash lists ("owner/parent/permissions") and "X means Y" chains that pack several rules into one line.
+- **One rule per sentence.** Use bullets for parallel rules and reference data, and short prose for behavioral guidance that needs its reason. Avoid slash lists ("owner/parent/permissions") and "X means Y" chains that pack several rules into one line.
 - **Use if/then for branches.** "If the write times out, read the doc before offering a retry" beats "Timeouts require read-before-retry."
-- **Put the action first; give the reason only when it isn't obvious.**
+- **Put the action first, then the reason.** The model generalizes from the reason; a bare rule gets pattern-matched.
+- **Write at normal volume.** State each rule plainly instead of with CRITICAL, MUST, or NEVER; current models follow instructions literally, and emphasis makes them over-apply a rule. Reserve emphasis for one instruction you have seen being underweighted. Write requirements as requirements, because "try to" or "if possible" reads as permission to skip.
 - **State each rule once.** Give it one home (gates and workflow in SKILL.md, mechanics in references) and link to it by name everywhere else. Restating a rule in several files lets the copies drift apart.
 - **Use one term per concept.** Pick one word, such as "field", and use it throughout; do not mix "field", "box" and "element".
 - **Give a default, not a menu.** Name one approach and add an alternative only for a specific case: "Use pdfplumber. For scanned PDFs, use pytesseract instead."
 - **Avoid content that will go out of date.** Write the current method in the main text, not "before August 2025, use the old API"; move legacy behavior to a collapsed "Old patterns" section.
 - **Let scripts carry the details.** If a script enforces a rule, the prose needs one line saying to run it, not a paragraph explaining what it checks.
-- **Keep safeguards proportionate.** Each gate is one more thing the model has to track through the whole run. Ask what actually goes wrong if a gate is removed. Prefer one general rule ("verify after each write; never retry automatically") over a separate gate for every case.
+- **Keep safeguards proportionate.** Each gate is one more thing the model has to track through the whole run. Ask what actually goes wrong if a gate is removed. Prefer one general rule ("verify after each write; never retry automatically") over a separate gate for every case. Scope any ask-first gate to named destructive, irreversible, or outward-facing actions, and let routine reversible steps proceed.
 
 ## Before finishing a skill
 
-- The description, in the third person, states what the skill does and lists the situations that should trigger it.
+- The description, in the third person, states what the skill does and names the categories of intent that should trigger it.
 - SKILL.md is under 500 lines and every paragraph justifies its token cost.
 - Large or variant-specific material lives in `references/`, linked directly from SKILL.md.
 - Fragile steps are scripts, not prose.
-- Instructions are as specific as each step is fragile, and quality-critical steps loop until a check passes.
-- Required output formats have a template, and style-dependent output has input and output examples.
-- A Gotchas section records failures actually observed, each with its reason.
+- Instructions are as specific as each step is fragile, and quality-critical steps loop until a check passes or a blocker is reported.
+- Required output formats have a template, and style-dependent output has varied input and output examples.
+- Any Gotchas section records failures actually observed, each with its reason.
 - If the skill needs user context, it reads `config.json` and asks for missing values.
-- Each rule appears in exactly one file, written as a plain sentence.
+- Each rule appears in exactly one file, written as a plain sentence at normal volume with its reason.
+- The skill has been run on should-trigger, should-not-trigger, and past-failure cases.
