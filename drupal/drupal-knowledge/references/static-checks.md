@@ -19,3 +19,5 @@ Common PHPCS failures:
 - Missing or malformed docblocks on classes, methods, and properties.
 - `\Drupal::` calls inside a class (DrupalPractice).
 - Two-space indentation and line-length violations.
+
+When PHPStan reports an error, fix its cause. Add it to the baseline or `ignoreErrors` only if the fix is out of scope, and record why in a comment beside the entry. Keep existing ignores that already carry a reason.

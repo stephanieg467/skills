@@ -18,7 +18,7 @@ Before updating, run `lando drush config:status` and inspect existing Git change
 # Step 3: Update Drupal packages
 For the full Drupal package selection approved in step 2, run `lando composer update "drupal/*" --with-dependencies`.
 For a subset, rerun the dry run for all selected packages together using the same dependency flag, for example `lando composer update drupal/module_one drupal/module_two --with-dependencies --dry-run`. Report the revised plan and get user approval before running the same command without `--dry-run`.
-Address and fix any issues that arise during the update process, such as dependency conflicts or errors. Once complete notify the user of all packages updated, including dependent non-Drupal packages, and any issues that were resolved during the update process. If there are any issues that could not be resolved, notify the user and provide guidance on how to address them. If no issues remain ask for confirmation to proceed to step 4.
+Address and fix any issues that arise during the update process, such as dependency conflicts or errors. If a patch fails to apply, follow `references/patch-auditing.md`. Once complete notify the user of all packages updated, including dependent non-Drupal packages, and any issues that were resolved during the update process. If there are any issues that could not be resolved, notify the user and provide guidance on how to address them. If no issues remain ask for confirmation to proceed to step 4.
 
 # Step 4: Apply database updates and reconcile configuration
 Run `lando drush updb -y && lando drush cr`.
