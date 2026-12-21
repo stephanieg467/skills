@@ -26,6 +26,7 @@ $metadata->addCacheableDependency($config);
 
 - Prefer tags over a short max-age. A max-age is a guess; a tag is exact.
 - Use the narrowest context that is correct: `user.roles` or `user.permissions` instead of `user` wherever the output does not differ per user.
+- A config override service (`ConfigFactoryOverrideInterface`) must return the override's own tags, contexts, and max-age from `getCacheableMetadata($name)`. Otherwise output built from the overridden value does not vary or invalidate with it.
 - Access results carry cache metadata too. Return `AccessResult::allowedIfHasPermission(...)` and add `->addCacheableDependency()` for anything else the decision reads.
 
 ## Commerce

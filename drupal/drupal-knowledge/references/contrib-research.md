@@ -4,11 +4,13 @@ Do this before writing custom code for new functionality. Skip it for bug fixes 
 
 ## Search
 
-1. Search drupal.org (`https://www.drupal.org/project/project_module`) and the web for modules that cover the requirement.
-2. Check whether a recipe (Drupal 10.3+) bundles the needed configuration.
-3. Check whether the project already has a module installed that can do it (`drush pm:list --status=enabled`).
+1. Check whether a module the project already has can do it, by configuration or through its plugins and hooks (`drush pm:list --status=enabled`).
+2. Search drupal.org (`https://www.drupal.org/project/project_module`) and the web for modules that cover the requirement.
+3. Check whether a recipe (Drupal 10.3+) bundles the needed configuration.
 
 ## Evaluate each candidate
+
+Evaluate from the project page, the release's `composer.json`, and the Git repository. Do not add a candidate to the project's `composer.json` just to investigate it.
 
 - It has a release compatible with the project's core version.
 - It is covered by the security advisory policy (shield icon on the project page).
