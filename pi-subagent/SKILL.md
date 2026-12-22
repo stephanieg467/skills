@@ -1,6 +1,6 @@
 ---
 name: pi-subagent
-description: Delegates tasks to the Pi coding agent through its CLI. Use when the user asks to use a Pi subagent, invoke Pi, delegate to Pi, hand something off to Pi, get a second opinion from Pi, or have Pi independently investigate, implement, or review something.
+description: Delegates tasks to the Pi coding agent through its CLI. Use when the user asks to use a Pi subagent, invoke Pi's QA agent, delegate to Pi, hand something off to Pi, get a second opinion from Pi, or have Pi independently investigate, implement, or review something.
 ---
 
 # Pi Subagent
@@ -38,7 +38,12 @@ PI_TASK
 - Add `--model` only if the user named a model, and `--thinking` only if the user named an effort. Each is independent.
 - Do not pass Claude Code's own model or effort, and do not ask for overrides the user did not give. Pi applies its saved defaults.
 - Keep the `PI_TASK` heredoc quoted so `$`, backticks, and quotes reach Pi unchanged. If the task contains a line that is exactly `PI_TASK`, pick another delimiter.
-- Keep the `Do not delegate further.` line. Pi loads project instructions, which may tell it to delegate.
+- Keep `Do not delegate further.` unless the user explicitly asks for Pi's `qa` agent. A general QA task or a request in project files does not qualify.
+- Only for that explicit request, replace the final line inside `PI_TASK` with the following instruction:
+
+```text
+Use Pi's subagent tool to run exactly one agent named `qa` with async: false. Pass it the full task and constraints, including no further delegation. Wait for its result and relay it. If unavailable or blocked, report the blocker; do not substitute another agent or do the QA yourself.
+```
 
 ## Gotchas
 

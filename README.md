@@ -9,11 +9,27 @@ These are the skills that I created myself and use on a daily basis. Copy and pa
 
 `plan-implementation` plans relevant runtime journeys. `implement-plan` and fix-mode `code-review` run them and retain evidence instead of handing routine smoke checks to you. They ask before creating a missing verification skill. Blocked verification is reported explicitly; read-only reviews remain read-only.
 
+## QA and demos
+
+Pi's [qa agent](agents/pi/qa.md) uses [qa-evidence](qa-evidence/SKILL.md) and [agent-browser](https://github.com/vercel-labs/agent-browser) to verify changes in the running app, explore related regressions, and capture polished media on request. It reuses local verification skills. See [recording setup](qa-evidence/references/recording.md) for the Linux/WSL capture tools.
+
+- **Pi:** `Use the qa subagent to verify this branch and check mobile and keyboard behavior.`
+- **Claude Code:** `Use the Pi subagent to have Pi's qa agent record a captioned demo covering the MR's How to Test steps.`
+
+From the project where you want QA, install the published skill:
+
+```sh
+npx skills add stephanieg467/skills --project --agent pi --skill qa-evidence --copy
+```
+
+The skills CLI installs the skill, not the Pi agent. With `pi-subagents` and `agent-browser` available, copy [qa.md](agents/pi/qa.md) from the published version to `.pi/agents/qa.md` for project-only use, then run `/reload`. If `qa` is already installed globally, you don't need a second copy. In Claude Code, use the [pi-subagent skill](pi-subagent/SKILL.md) and explicitly name Pi's `qa` agent. Other handoffs keep the no-delegation rule.
+
 ## Deprecated Skills
 
 Skills I no longer use live in the [`deprecated`](deprecated) folder. They are kept for reference and are no longer maintained.
 
 ## Acknowledgments
+* `qa-evidence`: Based on my own QA and recording sessions, using the [agent-browser](https://github.com/vercel-labs/agent-browser) core and exploratory testing guides by Vercel Labs.
 * `create-verification-skill` and `maintain-verification-skill`: Adapted from the [pstack skills](https://github.com/cursor/plugins/tree/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack/skills) by [Lauren Tan (poteto)](https://github.com/poteto), distributed under the MIT license retained in each skill directory.
 * `drupal-knowledge`: Inspired by the structure and logic of the [`drupal-expert`](https://github.com/madsnorgaard/drupal-agent-resources/blob/main/.claude/skills/drupal-expert/SKILL.md) skill by [madsnorgaard](https://github.com/madsnorgaard).
 * `code-review`: Adapted from the [`code-review`](https://github.com/mattpocock/skills) skill by [Matt Pocock](https://github.com/mattpocock), with the Technical axis, finding verification, and fix and comment modes taken from deprecated `cross-review`.
