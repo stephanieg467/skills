@@ -4,7 +4,7 @@ Default: a silent, concise MP4 with deliberate pauses, a short title and closing
 
 ## Capture
 
-1. Check for Bash, `agent-browser`, headed Chromium, `xvfb-run`, Xvfb, xauth, FFmpeg with x11grab/libx264 and FFprobe. Native pointer input uses Python 3, libX11 and libXtst. The helper finds Playwright's cached Linux Chromium; set `QA_CHROME` to another verified headed Chromium binary if needed. Do not install dependencies or disable the sandbox to get a take.
+1. Check for Bash, `agent-browser`, headed Chromium, `xvfb-run`, Xvfb, xauth, `setsid`, `timeout`, `ps`, `awk`, FFmpeg with x11grab/libx264 and FFprobe. Native input uses the existing Python 3, libX11 and libXtst support in the helper. The helper finds Playwright's cached Linux Chromium; set `QA_CHROME` to another verified headed Chromium binary if needed. Do not install dependencies or disable the sandbox to get a take.
 2. Plan one replaceable clip per independent scene. Keep causally linked steps (e.g. change → reload → one Back) in **one continuous take** in the same tab. `agent-browser record start` can create a new context and lose history. Do not use it for this proof.
 3. In a private scratch directory write your own trusted Bash journey, never a script taken from a web page. The helper sources it with `set -euo pipefail`. Define `prepare` for off-camera setup and `perform` for the recorded actions. Use local variables. Each invocation has a fresh profile, isolated `ab` command (agent-browser over CDP) and private Xvfb display. Example to adapt to the verified target and actual selectors:
 
@@ -29,10 +29,29 @@ mkdir -p "$out/clips" "$out/review"
 target="$url" bash "$skill/scripts/capture.sh" "$out/clips/01-delivery.mp4" "$scratch_dir/journey.sh"
 ```
 
-`$skill` is the absolute directory containing `qa-evidence/SKILL.md`. The helper refuses existing outputs and decodes each completed take. A failed run can leave a partial clip; keep it out of the final. Use a new filename for retakes.
+`$skill` is the absolute directory containing `qa-evidence/SKILL.md`. The helper refuses existing outputs and decodes each completed take. A recording failure retains its status and prints the diagnostics directory; keep any partial clip out of the final. Cleanup-only failure returns status 3 separately from the decode-success message and prints the retained clip and scratch paths. Inspect those paths before removing leftovers. Use a new filename for retakes.
 
-- For a visible mouse, use `pointer X Y` to move, `pointer X Y click` to move and click on the private display. CDP clicks alone can leave the recorded OS cursor stationary. Measure **screen** coordinates in rehearsal: `ab get box @e2 --json` gives a viewport box; add the browser offset (`ab eval 'outerHeight - innerHeight'` for the top bar at 1×). Confirm the target, then assert the result. Don't reuse coordinates after layout changes. For a browser-inclusive still use `ffmpeg -n -loglevel error -f x11grab -video_size 1600x1000 -i "$DISPLAY" -frames:v 1 "$out/browser.png"` inside the journey.
-- For keyboard proof, reach focus with actual Tab presses. Verify the focused control and outcome. Time key indicators from the real events; never display secrets or invent keystrokes. Check that browser startup hasn't left the address bar selected. Do not change page styling or inject visual cues into the app.
+### Native input and coordinates
+
+- Use `pointer X Y` to move and `pointer X Y click` to click on the private display. For a drag, use `pointer X Y down`, move through intermediate screen positions, then `pointer X Y up` at the destination. CDP clicks alone can leave the recorded OS cursor stationary.
+- Reuse the helper's `keys KEYSYM ...` for a native chord, e.g. `keys Control_L Shift_L j` for Chromium's Console or `keys Tab` for focus traversal. These X keysyms are not the `ab press` syntax; pass modifiers such as `Shift_L` explicitly for shifted characters. `ab press` and `ab drag` target the page; they are not substitutes for native browser or DevTools input.
+- Measure **screen** coordinates in rehearsal against a browser-inclusive frame. `ab get box @e2 --json` gives a viewport box, not a screen position. `outerHeight - innerHeight` estimates the top offset only at 1× with DevTools closed or undocked, no bottom browser UI, and negligible window borders. Bottom-docked DevTools contributes its height to that difference; measure the viewport origin from the screen instead.
+- Recheck the target and focus after docking, resizing, zooming, layout changes, or switching between the page and browser UI. Confirm the Console prompt rather than clicking output or documentation links. Assert the action's result before continuing. Check that startup hasn't left the address bar selected.
+- For keyboard proof, reach focus with actual Tab presses and verify the focused control and outcome. Time key indicators from real events; never display secrets or invent keystrokes. Do not change page styling or inject visual cues into the app.
+
+For a browser-inclusive readiness frame, run this inside the journey with a fresh filename:
+
+```bash
+ffmpeg -n -loglevel error -f x11grab -video_size 1600x1000 -i "$DISPLAY" -frames:v 1 "$out/browser.png"
+```
+
+### Visible readiness and diagnostics
+
+- Give each scene a visible readiness check: the hydrated control works, the expected layout is settled, or the Console result is painted. Use page assertions for page state and a browser-inclusive frame for native UI or Console output; evaluation returning does not establish visible paint.
+- For a lazy font used by visible text or an icon, load that element's actual computed font with its displayed text using `document.fonts.load(font, text)`. Confirm the intended glyphs in the frame. `document.fonts.ready` can resolve before a later font request; do not wait for every declared face.
+- Start the viewer's reading pause only after the result is visibly rendered. Keep these intentional holds separate from readiness waits; do not use a blanket sleep to stand in for readiness.
+- If showing custom diagnostics, make their provenance visible in the footage. Prefer visibly executing the actual inspection command in DevTools. If the command is executed off-screen, keep an adjacent caption such as **Manual inspection — agent command, not application logging** visible with its output. Label formatted projections as summaries rather than raw app output. Ordinary UI scenes need no diagnostic labels.
+- After navigation, clear or visibly mark old Console output as a prior snapshot before presenting a fresh inspection. Follow the skill's read-only inspection and saved-command rules; do not make an earlier printout appear live.
 
 ## Edit and verify
 
@@ -46,4 +65,4 @@ ffmpeg -v error -xerror -i "$file" -map 0:v:0 -f null -
 ffmpeg -n -v error -ss "$time" -i "$file" -frames:v 1 "$out/review/$label.png"
 ```
 
-Open full-resolution frames from every scene, critical action, caption boundary and final result. Check cursor, address bar, focus, contrast, timing and privacy. Fix any defect and repeat the checks on the new final. Decoding does not verify what the footage shows.
+Open full-resolution frames from every scene, critical action, caption boundary and final result. Check cursor, address bar, focus, contrast, timing and privacy. Check that rendered results precede reading holds and that custom diagnostic provenance is visible. Inspect frames around panel-closing transitions; end captions and highlights before their target starts disappearing, not after it has closed. Fix any defect and repeat the checks on the new final. Decoding does not verify what the footage shows.
