@@ -53,6 +53,7 @@ Every write follows the same loop:
 |---|---|
 | Create | `workitem create --project ABC --type Task --summary '<summary>' --description-file <file> --label a,b --assignee @me --json` |
 | Create a sub-task or child | Add `--parent ABC-100` to the create command. |
+| Create with a priority or custom fields | `workitem create --from-json <file> --json`; see [references/json-input.md](references/json-input.md). |
 | Edit fields | `workitem edit --key KEY --summary '<s>' --labels a,b --remove-labels c --yes --json` |
 | Assign | `workitem assign --key KEY --assignee <email \| @me \| default> --yes --json` |
 | Unassign | `workitem assign --key KEY --remove-assignee --yes --json` |
@@ -80,7 +81,7 @@ Treat these as explicit user decisions, never as incidental steps:
 
 ## 4. Less common tasks
 
-- For bulk creation, multi-link input, or custom fields on create, read [references/json-input.md](references/json-input.md).
+- For bulk creation, multi-link input, priority or custom fields on create, or a create that fails with "<Field name> is required", read [references/json-input.md](references/json-input.md).
 - For boards, sprints, projects, filters, dashboards, and custom-field definitions, read [references/agile-and-admin-commands.md](references/agile-and-admin-commands.md).
 
 For exact syntax of any command, run it with `--help`. The installed binary is the source of truth; the published docs lag behind it.
@@ -109,6 +110,7 @@ For exact syntax of any command, run it with `--help`. The installed binary is t
 - A transition can fail because the workflow requires fields acli cannot set. Report the error and point the user to the web UI.
 - Never pass `--ignore-errors`. A partial failure in a bulk write is a signal to stop and report, because a half-applied change is hard to audit.
 - `watcher remove --user` takes an account ID, not an email. Get it from `workitem list-watchers --key KEY --json`.
+- `workitem search --fields` rejects `*all` and some fields, such as `created`, that `workitem view` accepts. Asking for `key` alone returns `null` entries; ask for `summary` and read the key from each result.
 - `--type` is case-sensitive and must be an issue type that exists in the project.
 - `--editor` and commands without `--yes` can open interactive prompts that hang a non-interactive run. Never pass `--editor`.
 - Comment examples in acli's own help omit `create` and use `--issue`. The real command is `workitem comment create --key`.

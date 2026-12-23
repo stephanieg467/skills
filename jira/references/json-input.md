@@ -13,7 +13,19 @@ acli jira workitem link create --generate-json   # bulk links
 
 ## Single create with custom fields
 
-Use `workitem create --from-json <file> --json`. Custom field values go in `additionalAttributes`. Find the field ID by viewing an existing ticket in the project with `workitem view KEY --fields '*all' --json`.
+Use `workitem create --from-json <file> --json`. Custom field values go in `additionalAttributes`, and so does priority, which has no create flag: `"priority": {"name": "High"}`.
+
+### Find a custom field's ID
+
+A create that fails with "<Field name> is required" names a required custom field by its display name. acli cannot map a display name to its `customfield_*` ID: there is no field list command, and `--fields` takes only IDs. Find the ID from tickets that already have the field filled in:
+
+1. Run `scripts/custom-field-values.sh PROJECT TYPE`. It lists the custom fields filled in on the 15 most recent tickets of that type, with a sample value for each.
+2. Pick the field whose sample values match the name. For example, a required "Acceptance Criteria" field shows as an ADF doc filled in on nearly every recent ticket.
+3. Use the sample value's shape for your own value: ADF doc, number, `{"value": "..."}` option, and so on.
+
+A single ticket is not enough. Jira leaves empty fields out of the response, and a field made required recently is empty on older tickets.
+
+If no recent ticket has a likely match, stop and ask the user for the field ID or to fill in the field in the web UI. Never find the ID by trying create calls with candidate IDs, because a probe that passes creates a real ticket holding the probe value.
 
 ```json
 {
@@ -30,7 +42,7 @@ Use `workitem create --from-json <file> --json`. Custom field values go in `addi
   "labels": ["triage"],
   "assignee": "user@example.com",
   "parentIssueId": "ABC-100",
-  "additionalAttributes": {"customfield_10001": 50}
+  "additionalAttributes": {"priority": {"name": "High"}, "customfield_10001": 50}
 }
 ```
 
