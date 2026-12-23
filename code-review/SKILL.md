@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: "Reviews the changes since a fixed point (commit, branch, tag, or merge-base) along three axes in parallel sub-agents: Standards (repo docs and matching coding-standard skills), Spec (the plan, report, Jira ticket, or PR/MR description it implements), and Technical (correctness, security, performance, simplicity). Verifies every finding before reporting, and can fix accepted findings or post them as PR/MR comments. Use when the user wants to review a branch, a PR or MR, work-in-progress changes, or the result of implement-plan, or asks to \"review since X\"."
-argument-hint: "[fixed-point] [spec-paths...] [fix|comment]"
+argument-hint: "[fixed-point] [spec-paths...] [fix|comment] [model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]"
 ---
 
 Three-axis review of the changes since a fixed point, including uncommitted work:
@@ -12,15 +12,18 @@ Three-axis review of the changes since a fixed point, including uncommitted work
 
 Each axis runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill verifies and aggregates their findings. Start every sub-agent with a fresh context window.
 
-Different models have different blind spots. If this session's model wrote the change (for example, Claude reviewing work `implement-plan` did in Claude Code), warn the user that the review is not independent before continuing.
+Spawn every sub-agent through the `claude-agent-sdk` skill (`claude_agent_spawn` with `model` and `reasoning_effort`), because this skill usually runs in Pi. If that skill is not available, as inside Claude Code, use the native sub-agent tool with the same model and effort. The comment poster (step 7) uses the poster model; every other sub-agent uses the review model.
+
+Different models have different blind spots. If the review model wrote the change (for example, Claude Opus reviewing work `implement-plan` did in Claude Code), warn the user that the review is not independent before continuing.
 
 ## Process
 
 ### 1. Parse arguments
 
-Usage: `/code-review [fixed-point] [spec-paths...] [fix|comment]`, in any order.
+Usage: `/code-review [fixed-point] [spec-paths...] [fix|comment] [model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]`, in any order.
 
 - The exact token `fix` turns on fix mode (step 8). The exact token `comment` turns on comment mode (step 7). Without either, fix is the default.
+- A `model=` token sets the review model, and a `poster-model=` token sets the poster model. The part after a colon is the effort; without it, the effort is `high`. The review model defaults to `opus:high` and the poster model to `haiku:high`. For example, `model=sonnet poster-model=haiku:medium`.
 - Every token that is an existing file is a spec path, such as a plan or an implementation report.
 - Any other token is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.).
 - If there is no fixed point, use the default branch: `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@'`, falling back to `main`. Say which one you used.
@@ -53,7 +56,7 @@ If a skill conflicts with a repo file, the repo file wins.
 
 ### 5. Spawn the three sub-agents in parallel
 
-Issue all sub-agent (worker or general) calls together, in the foreground. Each prompt contains:
+Spawn all three together, and wait for every result before step 6. Each prompt contains:
 
 - "Read and follow `<skill-dir>/references/<axis>-brief.md`. You are read-only: do not edit files."
 - The review target: the diff file path, the commit list, and the relevant untracked files, which are part of the target and must be read in full.
