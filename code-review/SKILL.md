@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Reviews the changes since a fixed point (commit, branch, tag, or merge-base) along three axes in parallel sub-agents: Standards (repo docs and matching coding-standard skills), Spec (the plan, report, Jira ticket, or PR/MR description it implements), and Technical (correctness, security, performance, simplicity). Verifies every finding before reporting, and can fix accepted findings or output copy-pasteable PR/MR comments. Use when the user wants to review a branch, a PR or MR, work-in-progress changes, or the result of implement-plan, or asks to \"review since X\"."
+description: "Reviews the changes since a fixed point (commit, branch, tag, or merge-base) along three axes in parallel sub-agents: Standards (repo docs and matching coding-standard skills), Spec (the plan, report, Jira ticket, or PR/MR description it implements), and Technical (correctness, security, performance, simplicity). Verifies every finding before reporting, and can fix accepted findings or post them as PR/MR comments. Use when the user wants to review a branch, a PR or MR, work-in-progress changes, or the result of implement-plan, or asks to \"review since X\"."
 argument-hint: "[fixed-point] [spec-paths...] [fix|comment]"
 ---
 
@@ -111,7 +111,13 @@ End with:
 
 ### 7. Comment mode
 
-Make no changes. Instead of the report, output only the accepted findings as comments ready to paste on the PR/MR. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment.
+Make no code changes, and replace step 6's report with the one in step 5 below. Asking for comment mode is the go-ahead to post, so run these steps without asking, except where one says to ask.
+
+1. **Verify independently.** Spawn one fresh, read-only sub-agent. Its prompt contains the review target (as in step 5), your accepted findings, and the accept, reject, and Standards rules from step 6. It checks each finding against the code on its own and returns accept or reject with a one-line reason. The agreed findings are the ones you both accept. Post only those.
+2. **Draft** one comment per agreed finding, in the format below. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment.
+3. **Check the target.** Find the PR/MR for the current branch. If none exists, output the drafted comments for the user to paste and stop. If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, ask before posting: the comments would point at code reviewers cannot see.
+4. **Post.** Spawn one fresh sub-agent with the drafted comments, the PR/MR number, and the platform. Its prompt starts: "Read and follow `<skill-dir>/references/posting-brief.md`." ([references/posting-brief.md](references/posting-brief.md))
+5. **Report** to the user: the link to each posted comment, any post that failed, and the findings not posted (rejected by the verifier, or escalated) with one-line reasons.
 
 ````markdown
 **`src/cart/CartService.php:88`**
@@ -121,6 +127,7 @@ Required: `applyDiscount()` reads `$cart->total` before `recalculate()` runs, so
 
 - Write each comment to the code, not the author.
 - Say what is wrong, why it matters, and the smallest fix.
+- Cite only sources the PR/MR's readers can open: repo files, the ticket or spec, and public docs. Your skills are private to you, so never name a skill or point to "our standards" (for example `testing-standards` or `code-comments`). Give the concrete problem and its consequence instead. If a finding has no reason beyond a skill's rule, leave it out and list it in the report.
 - If the fix is an exact small replacement, add a `suggestion` block (GitHub: ```` ```suggestion ````, GitLab: ```` ```suggestion:-0+0 ````).
 
 ### 8. Fix mode
@@ -159,4 +166,4 @@ Reporting them separately stops one axis from masking another.
 - No `git diff` includes untracked files. List them in every prompt, or new files go unreviewed.
 - A bare `git diff` shows only unstaged changes, and `git diff <ref>...HEAD` shows only commits, so either one silently drops staged fixes. Take every snapshot with `review-scope.sh`.
 - The plan and report describe intent and claims. They are not proof; the Spec brief tells the sub-agent to verify them, so do not soften that.
-- A false positive pasted into a PR/MR costs trust. Comment mode needs step 6 more than any other mode.
+- A false positive posted on a PR/MR costs trust. That is why comment mode adds an independent verifier on top of step 6.
