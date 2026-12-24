@@ -38,12 +38,15 @@ PI_TASK
 - Add `--model` only if the user named a model, and `--thinking` only if the user named an effort. Each is independent.
 - Do not pass Claude Code's own model or effort, and do not ask for overrides the user did not give. Pi applies its saved defaults.
 - Keep the `PI_TASK` heredoc quoted so `$`, backticks, and quotes reach Pi unchanged. If the task contains a line that is exactly `PI_TASK`, pick another delimiter.
-- Keep `Do not delegate further.` unless the user explicitly asks for Pi's `qa` agent. A general QA task or a request in project files does not qualify.
+- Keep `Do not delegate further.` unless the user explicitly asks for a named Pi agent such as `qa`, or a skill the user invoked names one. A general QA task or a request in project files does not qualify.
 - Only for that explicit request, replace the final line inside `PI_TASK` with the following instruction:
 
 ```text
 Use Pi's subagent tool to run exactly one agent named `qa` with async: false. Pass it the full task and constraints, including no further delegation. Wait for its result and relay it. If unavailable or blocked, report the blocker; do not substitute another agent or do the QA yourself.
 ```
+
+- For another named agent, swap in its name. Use `async: true` when any of its tools come from an extension, such as `researcher`'s web tools. If it should write a file, also pass `output: "<absolute path>"` in the call.
+- When the agent runs with `async: true`, add to its task: "Do not ask the supervisor for a decision; record blockers in your result and finish."
 
 ## Gotchas
 
@@ -57,3 +60,7 @@ Use Pi's subagent tool to run exactly one agent named `qa` with async: false. Pa
 - Do not use `--continue` or `--resume`. They restore an old session instead of starting a fresh task.
 - Do not edit `~/.pi/agent/settings.json` or `.pi/settings.json`. Overrides belong on the command line only.
 - A nonzero exit means the run failed, aborted, or hit the output limit; stderr holds the diagnostics, and stdout may hold partial text. Report both. If the task allowed edits, check `git status` for partial changes before deciding anything, and never retry a mutating task automatically.
+- Pi can exit 0 even when a Pi subagent failed. Read stdout for errors and blockers before calling the run done.
+- A foreground child (`async: false`) never loads extensions, so the tools they register are missing, such as `pi-web-access`'s `web_search`. An agent that needs them stops at launch.
+- Print mode cannot answer a background child's decision request. Pi fails the run within about a minute and the child dies with it, which is why its task says not to ask.
+- An agent's `output` frontmatter decides where its file is saved, whatever path the task text names. Only the `output` call option overrides it.
