@@ -23,7 +23,7 @@ Frontmatter fields:
 ```yaml
 ---
 name: skill-name            # 1-64 chars, matches the parent directory; lowercase letters, numbers, single hyphens (none leading, trailing, or doubled); no XML tags, no "anthropic" or "claude"
-description: What it does and when to use it.  # required, 1-1,024 chars, no XML tags; prefer short and concise
+description: Use when …       # required, 1-1,024 chars, no XML tags; keep it as lean as possible (see §1)
 argument-hint: "[optional: what $ARGUMENTS should contain]"   # Claude Code only
 disable-model-invocation: true   # optional, only the user may invoke it
 ---
@@ -31,11 +31,13 @@ disable-model-invocation: true   # optional, only the user may invoke it
 
 ## 1. The description is the trigger
 
-The model reads only the name and description when deciding whether to load a skill. Write the description around the user's intent, not the implementation: "Use when creating a new article" beats "Article generation pipeline using the CMS API". Write it in the third person ("Processes Excel files…", not "I can help…" or "You can use this to…"); it is injected into the system prompt, and a mixed point of view hurts discovery.
+The model reads only the name and description when deciding whether to load a skill. Write the description around the user's intent, not the implementation: "Use when creating a new article" beats "Article generation pipeline using the CMS API". Never write it in the first or second person ("I can help…", "You can use this to…"); it is injected into the system prompt, and a mixed point of view hurts discovery.
+
+If `disable-model-invocation` is false or missing, the description is loaded into every session where the skill is installed, even when the skill is never used. Keep it as lean as possible: say only when the agent should use the skill, usually in one sentence. Leave out what the skill does, how it works, and lists of synonyms or example phrases.
 
 Name the categories of intent that should activate the skill, including cases where the user does not say the obvious keyword. If a realistic neighboring task could trigger the skill by mistake, add a short exclusion. Tune the description from observed misses and false triggers rather than assuming a direction: aggressive wording makes current models over-trigger, so add urgency ("even a small change") only where real requests were missed. Put all "when to use" guidance in the description, not the body; the body is not read until after the decision is made.
 
-If the skill has disable-model-invocation: true, then the description doesn't need to include the "when to use" guidance, but it should still describe the skill's purpose and what it does.
+If `disable-model-invocation` is true, only the user can invoke the skill. Describe its purpose and what it does instead of when to use it.
 
 ## 2. Build from real expertise
 
@@ -133,7 +135,7 @@ Dense instructions get misread by the model and are hard for humans to maintain.
 
 ## Before finishing a skill
 
-- The description, in the third person, states what the skill does and names the categories of intent that should trigger it.
+- The description of an auto-invoked skill says only when to use it, as briefly as possible. With `disable-model-invocation: true`, it says what the skill does.
 - SKILL.md is under 500 lines and every paragraph justifies its token cost.
 - Large or variant-specific material lives in `references/`, linked directly from SKILL.md.
 - Fragile steps are scripts, not prose.
