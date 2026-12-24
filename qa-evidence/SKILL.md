@@ -1,6 +1,6 @@
 ---
 name: qa-evidence
-description: Verifies a change in the running app, reproduces bugs and explores nearby regressions. Creates shareable screenshots, before/after comparisons and captioned demo videos when requested. Use for hands-on QA or visual proof, not static code review, writing tests or a routine browser lookup.
+description: Use for hands-on QA, bug reproduction, screenshots, or demo videos of a running app, not code review or writing tests.
 ---
 
 # QA and visual evidence

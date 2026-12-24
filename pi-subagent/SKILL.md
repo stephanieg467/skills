@@ -1,6 +1,6 @@
 ---
 name: pi-subagent
-description: Delegates tasks to the Pi coding agent through its CLI. Use when the user asks to use a Pi subagent, invoke Pi's QA agent, delegate to Pi, hand something off to Pi, get a second opinion from Pi, or have Pi independently investigate, implement, or review something.
+description: Use when the user asks to hand a task to Pi, use a Pi subagent, or get Pi's opinion or review.
 ---
 
 # Pi Subagent

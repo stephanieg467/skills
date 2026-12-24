@@ -1,6 +1,6 @@
 ---
 name: implement-plan
-description: Executes an approved plan-implementation plan task by task, validating and committing each, then runs verification and saves a report beside the plan. Use when asked to implement, execute, or build from such a plan.
+description: Use when asked to implement, execute, or build from an approved plan-implementation plan.
 argument-hint: "[path-to-plan]"
 ---
 

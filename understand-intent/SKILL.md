@@ -1,6 +1,6 @@
 ---
 name: understand-intent
-description: Interviews the user until the agent and the user share a full understanding of their intent, asking one short, plain question at a time and only when the answer changes the outcome. Use whenever a workflow skill is about to ask the user anything, clarify a requirement, request a decision or approval, or is unsure what they intend; when a request has several plausible readings, or when the user says "make sure you understand", "ask me questions", "interview me", "grill me", or "check we're on the same page".
+description: Use before asking the user any question, decision, or approval, when a request is ambiguous, or when the user says "interview me", "grill me", or "make sure you understand".
 ---
 
 # Understand Intent

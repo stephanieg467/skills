@@ -1,6 +1,6 @@
 ---
 name: drupal-knowledge
-description: Drupal 10/11 development conventions, gotchas, and CLI workflows. Use whenever writing, reviewing, debugging, or planning code in a Drupal site or module, even when the user does not say "Drupal". Triggers include custom modules or themes, hooks, services, plugins, blocks, forms, controllers, routes, entities, fields, content types, config schema or config export, render arrays, cache tags, JSON:API or GraphQL endpoints, Next.js revalidation, Commerce prices and carts, Twig templates, translation, accessibility of forms and AJAX (labels, ARIA, focus, screen readers), Drush, Composer `drupal/*` packages, PHPCS/PHPStan on Drupal code, D10 to D11 upgrades, recipes, and files such as `*.info.yml`, `*.module`, `*.services.yml`, `*.routing.yml`, or `config/sync/*.yml`.
+description: Use whenever writing, reviewing, debugging, upgrading, or planning code or config in a Drupal site, module, theme, or recipe, including Drush, Composer `drupal/*` packages, Twig, Commerce, and headless Drupal APIs, even when the user does not say "Drupal".
 ---
 
 # Drupal Development

@@ -1,6 +1,6 @@
 ---
 name: implement-and-review
-description: Implements a scoped change or reviews existing changes with an independent cross-model Claude review and bounded fix loop. Use when work should be completed or reviewed before handoff.
+description: Use when a scoped change should be implemented or reviewed before handoff.
 argument-hint: "[task, specification, ticket, plan, current changes, commit, branch, or PR]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: second-opinion
-description: Has the other coding agent (Pi when in Claude Code, Claude when in Pi) debate open design questions or review a finished implementation plan, then sorts the results into what the user must decide and what is decided for them. Use when another skill calls for it, or when the user asks for both agents to debate a design or review a plan. Not for code review or for handing other work to Pi.
+description: Use when another skill calls for it, or when the user wants both agents to debate a design or review a plan. Not for code review or other Pi tasks.
 ---
 
 # Second Opinion

@@ -1,6 +1,6 @@
 ---
 name: testing-standards
-description: Standards for writing meaningful, reliable, fast tests in any framework, including Drupal (PHPUnit unit, kernel, functional, FunctionalJavascript), e2e, and browser tests. Use whenever writing, adding, changing, reviewing, consolidating, deleting, or debugging tests, including test-only helpers, mocks, and fixtures, even when the user never mentions testing standards. Also use when tests or the test suite are slow, flaky, intermittent, hanging, timing out, or adding too much CI or deploy time, and when deciding whether a change needs a test at all or which test level to use.
+description: Use whenever writing, changing, reviewing, deleting, or debugging tests, mocks, or fixtures, when tests are slow or flaky, or when deciding whether a change needs a test and at which level.
 ---
 
 # Testing Standards

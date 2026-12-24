@@ -1,6 +1,6 @@
 ---
 name: typescript-best-practices
-description: TypeScript type-safety and modeling standards. Use whenever writing, editing, refactoring, or reviewing any .ts or .tsx file, even when the user never mentions TypeScript or types, including requests to "fix the type error", "remove the any", "type this API response", "model this state", or "clean up these casts".
+description: Use whenever writing, editing, or reviewing any .ts or .tsx file, even when the user never mentions types.
 ---
 
 # TypeScript Best Practices

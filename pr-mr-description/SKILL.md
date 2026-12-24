@@ -1,6 +1,6 @@
 ---
 name: pr-mr-description
-description: Writes a pull request (GitHub) or merge request (GitLab) description from the current branch's diff and applies it with the gh or glab CLI. Use whenever the user asks to write, generate, draft, update, fill in, or improve a PR or MR description, body, or summary, including phrasings like "describe this PR", "update the MR description", "write up my changes for review", or invocations like `/pr-mr-description gitlab 123`.
+description: Use whenever the user asks to write, update, or improve a pull request or merge request description, or to write up changes for review.
 argument-hint: "[github|gitlab] [pr-or-mr-id] [target-branch]"
 ---
 

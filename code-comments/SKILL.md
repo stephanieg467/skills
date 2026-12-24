@@ -1,6 +1,6 @@
 ---
 name: code-comments
-description: Decide whether and how to write code comments and doc blocks (JSDoc, TSDoc, PHPDoc, docstrings) in any language. Use during any coding task that creates or changes functions, classes, or modules, even when the user never mentions comments, and whenever adding, editing, reviewing, or removing comments or doc blocks, including requests to "document this", "add JSDoc", or "clean up comments".
+description: Use whenever creating or changing functions, classes, or modules in any language, or when adding, editing, reviewing, or removing comments or doc blocks.
 ---
 
 # Code Comments

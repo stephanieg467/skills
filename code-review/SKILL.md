@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Reviews the changes since a fixed point (commit, branch, tag, or merge-base) along three axes in parallel sub-agents: Standards (repo docs and matching coding-standard skills), Spec (the plan, report, Jira ticket, or PR/MR description it implements), and Technical (correctness, security, performance, simplicity). Verifies every finding before reporting, and can fix accepted findings or post them as PR/MR comments. Use when the user wants to review a branch, a PR or MR, work-in-progress changes, or the result of implement-plan, or asks to \"review since X\"."
+description: Use when the user wants to review a branch, PR/MR, work-in-progress changes, changes since a commit or tag, or the result of implement-plan.
 argument-hint: "[fixed-point] [spec-paths...] [fix|comment] [model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]"
 ---
 

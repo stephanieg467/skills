@@ -1,6 +1,6 @@
 ---
 name: jira
-description: Reads and changes Jira Cloud tickets with Atlassian's `acli` CLI. Use whenever the user mentions Jira, a ticket or issue key like ABC-123, a backlog, sprint, board, epic, story, bug, or JQL, including requests to look up, search, list, create, file, log, update, assign, comment on, move, transition, close, link, or clone tickets, phrasings like "what's on my plate", "what's in the current sprint", "open a bug for this", or "mark ABC-482 done", and invocations like `/jira ABC-482`.
+description: Use whenever the user mentions Jira, a ticket or issue key like ABC-123, JQL, or a backlog, sprint, board, or epic, or wants to find, create, or change tickets, including "what's on my plate".
 argument-hint: "[ticket-key or request]"
 ---
 

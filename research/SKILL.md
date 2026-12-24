@@ -1,6 +1,6 @@
 ---
 name: research
-description: Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.
+description: Use when the user wants a topic researched or docs or API facts gathered.
 ---
 
 Hand the research to the `researcher` subagent and run it in the background, so you keep working while it reads.

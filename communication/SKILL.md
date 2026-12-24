@@ -1,6 +1,6 @@
 ---
 name: communication
-description: Use whenever communicating with the human (eg. in chat). This skill is not used for code generation or code review.
+description: Use whenever writing to the human, not for code.
 ---
 
 # Communication
