@@ -1,6 +1,6 @@
 ---
 name: plan-implementation
-description: Creates a decision-complete implementation plan from a tracker ticket or free-form feature request. Inherits approved architecture, gathers targeted codebase evidence, resolves implementation-changing questions, and defines focused validation for one-pass execution.
+description: Creates a decision-complete implementation plan from a tracker ticket or free-form feature request. Inherits approved architecture, gathers targeted codebase evidence, asks only what the user must decide, defines focused validation, and has the other agent review the plan.
 argument-hint: "[ticket key/URL (fetched from your tracker), or a free-form feature description]"
 disable-model-invocation: true
 ---
@@ -22,13 +22,13 @@ Reading a remote resource does not authorize editing or publishing it.
 
 ## Inherit, Don't Re-decide
 
-Treat approved architecture, accepted ADRs, repository standards, and relevant epic-level decisions as constraints. Plan the ticket-level implementation: affected contracts and files, local patterns, dependency order, tests, and acceptance evidence.
+Treat approved architecture, including the answers in its Planning Handoff section, accepted ADRs, repository standards, and relevant epic-level decisions as constraints. Plan the ticket-level implementation: affected contracts and files, local patterns, dependency order, tests, and acceptance evidence.
 
-Do not reopen inherited decisions without new evidence or explicit user direction. If the request requires a deviation, surface it as an approval-blocking question rather than silently diverging.
+Do not reopen inherited decisions without new evidence or explicit user direction. If the request requires a deviation, ask before diverging.
 
 ## Asking the User
 
-Whenever you need anything from the user (an answer, a clarification, a decision, or an approval), or you are unsure what they intend, ask through `understand-intent`. This skill decides what to ask; `understand-intent` decides how.
+Ask the user for anything you need through `understand-intent`. `second-opinion` decides what to ask; `understand-intent` decides how.
 
 ## Workflow
 
@@ -63,7 +63,7 @@ Require concise, source-linked findings and verify load-bearing claims.
 
 Before designing, load every available skill whose description matches the files the plan will touch or the kind of change, even when the workflow or upstream docs do not name it:
 
-- `understand-intent`, always;
+- `understand-intent` and `second-opinion`, always;
 - the language skill for the touched files (e.g. `typescript-best-practices` for `.ts` and `.tsx`);
 - the platform or framework skill (e.g. WordPress, Drupal);
 - `testing-standards`, if the plan adds or changes tests;
@@ -72,16 +72,11 @@ Before designing, load every available skill whose description matches the files
 
 Treat their rules as constraints on the plan, not background reading. Check every planned decision, especially each test's level, seam, and setup, against the loaded rules before writing it into a task. If the best approach would break a rule, raise it as a question in step 3. A plan may prescribe an exception only after the user approves it explicitly, and must record it under Inherited Decisions.
 
-### 3. Resolve Implementation-Changing Questions — Gate
+### 3. Settle Open Choices — Gate
 
-After reconnaissance, ask through `understand-intent`, only about choices whose answers would change implementation. Typical topics are scope boundaries, competing repository patterns, contract shape, failure behavior, or measurable acceptance behavior.
+Sort every choice that would change implementation with the lists in `second-opinion`, without a debate. Ask the user its always-ask items and wait for the answers. Decide the rest yourself, and record each one with its reason under Approach.
 
-For each question:
-
-- cite the evidence that created the choice;
-- present the material options.
-
-Then stop and wait. Do not ask about facts that are discoverable or decisions already settled upstream. If nothing material remains open, say so and proceed.
+After `decide-architecture`, the user has already answered these questions, so ask only about a new always-ask item.
 
 If the user declines to decide, record the proposed default as an explicit assumption with its impact. Do not finalize a plan while an unresolved product, architecture, security, or scope decision could materially change the work.
 
@@ -100,7 +95,7 @@ Choose the smallest approach consistent with inherited architecture and reposito
 - agent-run runtime verification through the project's `verify-<app>` skill, with journeys and observable results tied to acceptance criteria;
 - prerequisites that block verification or genuinely require human access or judgment.
 
-If runtime verification is needed but no relevant skill exists, ask before adding a `create-verification-skill` setup task. Planning does not generate or drive the app. If setup is declined, record runtime verification as blocked rather than silently assigning smoke checks to the user. If an existing map lacks a required journey, include a scoped map or harness update task.
+If runtime verification is needed but no relevant skill exists, ask before adding a `create-verification-skill` setup task, unless Planning Handoff already answers it. Planning does not generate or drive the app. If setup is declined, record runtime verification as blocked rather than silently assigning smoke checks to the user. If an existing map lacks a required journey, include a scoped map or harness update task.
 
 Make consequential choices and rationale explicit. Avoid speculative extensibility and unrelated refactors.
 
@@ -194,7 +189,7 @@ Follow an existing plan location when the repository defines one. Do not overwri
 
 Before writing, verify that:
 
-- implementation-changing decisions are resolved or explicitly approved assumptions;
+- every always-ask item is answered or recorded as an assumption, and every other choice is decided;
 - inherited architecture and repository standards remain intact;
 - every matching skill was loaded, and no task breaks one of its rules except through a recorded, user-approved exception;
 - tasks are concrete, scoped, and dependency-aware;
@@ -204,7 +199,15 @@ Before writing, verify that:
 - automated checks are focused, runtime journeys cover the affected behavior, and verification blockers are explicit;
 - the plan does not require unrelated refactoring or broad reading.
 
-After writing, report the plan path, approach, key risks or assumptions, runtime verification journeys, and any verification blockers. The implementer should still verify targeted source context and commands against the current worktree before editing.
+After writing, run `second-opinion` in review mode once. If a finding raises a new always-ask item, ask it before finishing.
+
+Then report to the user in a few short lines, omitting what is empty:
+
+- the plan path and the approach in one sentence;
+- the "Decided for you" list, with only choices they have not seen;
+- review findings you did not apply, one line each, or that the review did not happen;
+- risks and verification blockers that matter;
+- the next command, `/orchestrate-implementation --plan <absolute-plan-path>` in Claude Code, unless `decide-architecture` is running this skill and continues by itself.
 
 ## Gotchas
 

@@ -60,4 +60,4 @@
 
 ## Planning Handoff
 
-<Architecture decisions, constraints, contracts, ownership, provisional points, and deferred decisions that implementation planning must inherit rather than reopen without new evidence.>
+<Architecture decisions, constraints, contracts, ownership, provisional points, and deferred decisions that implementation planning must inherit rather than reopen without new evidence. Include the ticket-level answers: scope, failure behavior, acceptance, approved exceptions to standards, runtime verification setup, and target branch.>

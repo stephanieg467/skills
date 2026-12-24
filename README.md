@@ -9,6 +9,10 @@ These are the skills that I created myself and use on a daily basis. Copy and pa
 
 `plan-implementation` plans relevant runtime journeys. `implement-plan` and fix-mode `code-review` run them and retain evidence instead of handing routine smoke checks to you. They ask before creating a missing verification skill. Blocked verification is reported explicitly; read-only reviews remain read-only.
 
+## From ticket to merge request
+
+`decide-architecture` debates open questions with the other agent through `second-opinion`, asks you only what is yours to decide, and waits for one approval. It then follows `plan-implementation` and, in Claude Code, `orchestrate-implementation` up to an open merge request. In Pi, it stops after the plan and gives you the command to run in Claude Code. Install these skills together with `understand-intent`, `implement-plan`, `code-review`, `pr-mr-description`, and `pi-subagent`. Pi also needs its `claude-agent-sdk` skill.
+
 ## QA and demos
 
 Pi's [qa agent](agents/pi/qa.md) uses [qa-evidence](qa-evidence/SKILL.md) and [agent-browser](https://github.com/vercel-labs/agent-browser) to verify changes in the running app, explore related regressions, and capture polished media on request. It reuses local verification skills. See [recording setup](qa-evidence/references/recording.md) for the Linux/WSL capture tools.
@@ -29,6 +33,7 @@ The skills CLI installs the skill, not the Pi agent. With `pi-subagents` and `ag
 Skills I no longer use live in the [`deprecated`](deprecated) folder. They are kept for reference and are no longer maintained.
 
 ## Acknowledgments
+* `second-opinion`: Based on my own sessions asking Claude and Pi to check each other's designs and plans.
 * `qa-evidence`: Based on my own QA and recording sessions, using the [agent-browser](https://github.com/vercel-labs/agent-browser) core and exploratory testing guides by Vercel Labs.
 * `create-verification-skill` and `maintain-verification-skill`: Adapted from the [pstack skills](https://github.com/cursor/plugins/tree/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack/skills) by [Lauren Tan (poteto)](https://github.com/poteto), distributed under the MIT license retained in each skill directory.
 * `drupal-knowledge`: Inspired by the structure and logic of the [`drupal-expert`](https://github.com/madsnorgaard/drupal-agent-resources/blob/main/.claude/skills/drupal-expert/SKILL.md) skill by [madsnorgaard](https://github.com/madsnorgaard).
@@ -36,7 +41,7 @@ Skills I no longer use live in the [`deprecated`](deprecated) folder. They are k
 * `cross-review`: Inspired by the structure and logic of the [`code-review-and-quality`](https://github.com/addyosmani/agent-skills) skill by [Addy Osmani](https://github.com/addyosmani) and the [`code-review`](https://github.com/mattpocock/skills) skill by [Matt Pocock](https://github.com/mattpocock).
 * `implement-plan`: Inspired by the structure and logic of the [`piv-implement`](https://github.com/coleam00/skills) skill by [Cole Medin](https://github.com/coleam00) and the [`incremental-implementation`](https://github.com/addyosmani/agent-skills) skill by [Addy Osmani](https://github.com/addyosmani).
 * `research`: Adapted from the [`research`](https://github.com/mattpocock/skills) skill by [Matt Pocock](https://github.com/mattpocock), delegating to a `researcher` subagent modeled on the [`researcher`](https://github.com/nicobailon/pi-subagents/blob/main/agents/researcher.md) agent from [pi-subagents](https://github.com/nicobailon/pi-subagents).
-* `understand-intent`: Inspired by the structure and logic of the [`grilling`](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling) skill by [Matt Pocock](https://github.com/mattpocock), reworked to confirm the user's intent in short sessions with Socratic questions.
+* `understand-intent`: Inspired by the structure and logic of the [`grilling`](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling) skill by [Matt Pocock](https://github.com/mattpocock), reworked to confirm the user's intent with one short question at a time.
 * `typescript-best-practices`: Inspired by the structure and logic of the [`typescript-best-practices`](https://github.com/cursor/plugins/blob/main/pstack/skills/typescript-best-practices/SKILL.md) skill by [Lauren Tan (poteto)](https://github.com/poteto) and the [`typescript-best-practices`](https://github.com/ofershap/typescript-best-practices) skill by [Ofer Shapira](https://github.com/ofershap).
 * `drupal-update-modules` (`references/patch-auditing.md`): Inspired by the [`drupal-patch-reroll`](https://github.com/vijaycs85/drupal-contrib-skills/tree/main/skills/drupal-patch-reroll) skill by [vijaycs85](https://github.com/vijaycs85), with the reroll moved to a disposable clone and composer-patches v1/v2 behavior checked against the plugin source.
 * `testing-standards` (`references/drupal.md`): Drupal mechanics adapted from a `drupal-automated-testing` skill based on guidance by phenaproxima ([Drupal core issue #3581672](https://www.drupal.org/project/drupal/issues/3581672)), with its test-level and data-provider advice replaced by cost-aware guidance.
