@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: Use when the user wants to review a branch, PR/MR, work-in-progress changes, changes since a commit or tag, or the result of implement-plan.
-argument-hint: "[fixed-point] [spec-paths...] [fix|comment] [model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]"
+argument-hint: "[fixed-point] [spec-paths...] [fix|comment] [model=<provider/model-id>[:<effort>]] [worker-model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]"
 ---
 
 Three-axis review of the changes since a fixed point, including uncommitted work:
@@ -12,18 +12,27 @@ Three-axis review of the changes since a fixed point, including uncommitted work
 
 Each axis runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill verifies and aggregates their findings. Start every sub-agent with a fresh context window.
 
-Spawn every sub-agent through the `claude-agent-sdk` skill (`claude_agent_spawn` with `model` and `reasoning_effort`), because this skill usually runs in Pi. If that skill is not available, as inside Claude Code, use the native sub-agent tool with the same model and effort. The comment poster (step 7) uses the poster model; every other sub-agent uses the review model.
+Two kinds of sub-agent do the work:
 
-Different models have different blind spots. If the review model wrote the change (for example, Claude Opus reviewing work `implement-plan` did in Claude Code), warn the user that the review is not independent before continuing.
+- **The three review axes** run as named Pi agents through Pi's `subagent` tool, in every round. Step 5 has the routing.
+- **The comment verifier, comment poster, and fix worker** run through the `claude-agent-sdk` skill (`claude_agent_spawn` with `model` and `reasoning_effort`). If that skill is not available, use the native sub-agent tool with the same model and effort.
 
 ## Process
 
 ### 1. Parse arguments
 
-Usage: `/code-review [fixed-point] [spec-paths...] [fix|comment] [model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]`, in any order.
+Usage: `/code-review [fixed-point] [spec-paths...] [fix|comment] [model=<provider/model-id>[:<effort>]] [worker-model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]`, in any order.
 
 - The exact token `fix` turns on fix mode (step 8). The exact token `comment` turns on comment mode (step 7). Without either, fix is the default.
-- A `model=` token sets the review model, and a `poster-model=` token sets the poster model. The part after a colon is the effort; without it, the effort is `high`. The review model defaults to `opus:high` and the poster model to `haiku:high`. For example, `model=sonnet poster-model=haiku:medium`.
+- The model tokens each apply to different agents. The part after a colon is the effort; if a token has no effort, use `high`.
+
+  | Token | Applies to | Value | Without the token |
+  | --- | --- | --- | --- |
+  | `model=` | the three review axes | Pi `provider/model-id` | each named agent's configured model and reasoning |
+  | `worker-model=` | the comment verifier (step 7) and fix worker (step 8) | Claude model | `opus:high` |
+  | `poster-model=` | the comment poster (step 7) | Claude model | `haiku:high` |
+
+  For example, `model=openai-codex/gpt-6.2-sol:medium worker-model=sonnet poster-model=haiku:medium`.
 - Every token that is an existing file is a spec path, such as a plan or an implementation report.
 - Any other token is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.).
 - If there is no fixed point, use the default branch: `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@'`, falling back to `main`. Say which one you used.
@@ -56,14 +65,40 @@ If a skill conflicts with a repo file, the repo file wins.
 
 ### 5. Spawn the three sub-agents in parallel
 
-Spawn all three together, and wait for every result before step 6. Each prompt contains:
+| Axis | Pi agent |
+| --- | --- |
+| Standards | `code-reviewer` |
+| Spec | `spec-reviewer` |
+| Technical | `code-reviewer`, as a separate invocation |
 
-- "Read and follow `<skill-dir>/references/<axis>-brief.md`. You are read-only: do not edit files."
+If only `subagents_enable` is visible, call it first; `subagent` works from the next request. Then launch every axis in one call, leaving out Spec when there is no spec:
+
+```typescript
+subagent({
+  workflow: "parallel",
+  args: { tasks: [
+    { agent: "code-reviewer", label: "Standards review", cwd: "<absolute repo path>", task: "<prompt>" },
+    { agent: "spec-reviewer", label: "Spec review", cwd: "<absolute repo path>", task: "<prompt>" },
+    { agent: "code-reviewer", label: "Technical review", cwd: "<absolute repo path>", task: "<prompt>" },
+  ] },
+  options: { context: "fresh" },
+})
+```
+
+- If the user passed `model=`, add `model: "<provider/model-id>:<effort>"` to every task. Otherwise omit `model`, because any value replaces the agent's configured model and reasoning.
+- The run is in the background, and its completion wakes you. Wait for every result before step 6.
+- If the `subagent` tool or a named agent is unavailable, or an axis fails to launch or finish, report the exact error as a blocker and stop. Do not switch to another agent or model, `claude-agent-sdk`, or a `pi` shell command, and do not review the axis yourself.
+
+Each prompt contains:
+
+- "Read and follow `<skill-dir>/references/<axis>-brief.md`. Review only the <axis> axis; other agents cover the rest. You are read-only: do not edit files. The brief and the finding format below replace the review duties, checklist, and output format in your agent instructions. Return only findings in that format, or `No findings`, plus any checks you could not run. Leave out strengths, recommendations, and compliance or merge verdicts. Do not ask the supervisor for a decision; report blockers in your result."
 - The review target: the diff file path, the commit list, and the relevant untracked files, which are part of the target and must be read in full.
 - The **Finding format** section below, pasted in full.
 - For **Standards** ([references/standards-brief.md](references/standards-brief.md)): the standards-source paths from step 4.
-- For **Spec** ([references/spec-brief.md](references/spec-brief.md)): the spec paths or fetched contents from step 3.
+- For **Spec** ([references/spec-brief.md](references/spec-brief.md)): the spec paths from step 3, including the file holding any fetched contents.
 - For **Technical** ([references/technical-brief.md](references/technical-brief.md)): nothing extra.
+
+Write fetched spec contents and other long material to files in the scratch dir and pass their absolute paths. The call's `args` are limited to 16 KiB in total.
 
 #### Finding format
 
@@ -116,10 +151,10 @@ End with:
 
 Make no code changes, and replace step 6's report with the one in step 5 below. Asking for comment mode is the go-ahead to post, so run these steps without asking, except where one says to ask.
 
-1. **Verify independently.** Spawn one fresh, read-only sub-agent. Its prompt contains the review target (as in step 5), your accepted findings, and the accept, reject, and Standards rules from step 6. It checks each finding against the code on its own and returns accept or reject with a one-line reason. The agreed findings are the ones you both accept. Post only those.
+1. **Verify independently.** Spawn one fresh, read-only sub-agent on the worker model. Its prompt contains the review target (as in step 5), your accepted findings, and the accept, reject, and Standards rules from step 6. It checks each finding against the code on its own and returns accept or reject with a one-line reason. The agreed findings are the ones you both accept. Post only those.
 2. **Draft** one comment per agreed finding, in the format below. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment.
 3. **Check the target.** Find the PR/MR for the current branch. If none exists, output the drafted comments for the user to paste and stop. If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, ask before posting: the comments would point at code reviewers cannot see.
-4. **Post.** Spawn one fresh sub-agent with the drafted comments, the PR/MR number, and the platform. Its prompt starts: "Read and follow `<skill-dir>/references/posting-brief.md`." ([references/posting-brief.md](references/posting-brief.md))
+4. **Post.** Spawn one fresh sub-agent on the poster model with the drafted comments, the PR/MR number, and the platform. Its prompt starts: "Read and follow `<skill-dir>/references/posting-brief.md`." ([references/posting-brief.md](references/posting-brief.md))
 5. **Report** to the user: the link to each posted comment, any post that failed, and the findings not posted (rejected by the verifier, or escalated) with one-line reasons.
 
 ````markdown
@@ -135,7 +170,7 @@ Required: `applyDiscount()` reads `$cart->total` before `recalculate()` runs, so
 
 ### 8. Fix mode
 
-After the report, send the accepted Critical and Required findings to one worker sub-agent to fix. Leave the fixes uncommitted.
+After the report, send the accepted Critical and Required findings to one worker sub-agent, on the worker model, to fix. Leave the fixes uncommitted.
 
 - If any finding is escalated, ask the user to decide it and wait for the answer before launching the worker. Never send a finding to the worker while it needs a decision the user has not made. If the worker reports that a fix needs one, stop and ask the same way.
 - Accepted findings that need no such decision are fixed without asking.
@@ -143,7 +178,7 @@ After the report, send the accepted Critical and Required findings to one worker
 - If runtime verification is needed but no relevant skill exists, ask before creating one with `create-verification-skill`. Declined or unavailable setup is blocked verification.
 - For fixes without runtime behavior, record verification as not applicable with a reason.
 
-Then run a follow-up round. Refresh the snapshot with `review-scope.sh <base-sha> <scratch-dir>/review-<n>.diff`, and rerun only the affected axes. Their prompt carries the same items as step 5, the findings just fixed, and the other open findings from the list, with this instruction in place of the brief's full review: "Check only (1) whether each fixed finding is resolved, (2) whether the fix introduced a concrete defect in the code it touches, and (3) whether each listed open finding still stands. Do not re-review the rest of the change, and do not report new Consider or Nit items." Verify their findings as in step 6 and update the list.
+Then run a follow-up round. Refresh the snapshot with `review-scope.sh <base-sha> <scratch-dir>/review-<n>.diff`, and rerun only the affected axes, launched as in step 5 with the same agents, fresh context, and any `model=` override. Their prompt carries the same items as step 5, the findings just fixed, and the other open findings from the list, with this instruction in place of the brief's full review: "Check only (1) whether each fixed finding is resolved, (2) whether the fix introduced a concrete defect in the code it touches, and (3) whether each listed open finding still stands. Do not re-review the rest of the change, and do not report new Consider or Nit items. Return one line per listed finding saying whether it is resolved or still stands, then any new finding in the finding format." Verify their findings as in step 6 and update the list.
 
 Stop after three review rounds, or earlier when no Critical or Required finding remains. Do not spend a round on Consider or Nit items; list them for the user instead.
 
