@@ -1,6 +1,6 @@
 ---
 name: second-opinion
-description: Use when another skill calls for it, or when the user wants both agents to debate a design or review a plan. Not for code review or other Pi tasks.
+description: Use when another skill calls for it, or when the user wants both agents to debate a design or review a plan. Not for code review or other agent tasks.
 ---
 
 # Second Opinion

@@ -1,6 +1,6 @@
 ---
 name: jira
-description: Use whenever the user mentions Jira, a ticket or issue key like ABC-123, JQL, or a backlog, sprint, board, or epic, or wants to find, create, or change tickets, including "what's on my plate".
+description: Use whenever the user mentions Jira, a ticket or issue key like ABC-123, JQL, or a backlog, sprint, board, or epic, or wants to find, create, or change tickets.
 argument-hint: "[ticket-key or request]"
 ---
 
