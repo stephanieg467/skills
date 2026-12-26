@@ -7,11 +7,38 @@ disable-model-invocation: true
 
 # Orchestrate Implementation
 
-You orchestrate, and you own git and the MRs. Opus subagents write the code, Pi reviews it, and Haiku subagents write the MR descriptions. You do not edit project files yourself.
+You orchestrate, and you own git and the MRs. Opus workers write the code and the fixes, GPT-6.1 Sol reviews it in Pi, and Haiku workers write the MR descriptions. You do not edit project files yourself.
+
+If a required tool, skill, model, effort, or review axis is unavailable or fails, stop and report the blocker. Never substitute another model, do the worker's or reviewer's job yourself, or change saved settings.
+
+## Workers
+
+This skill runs in Pi and in Claude Code. If the `claude_agent_spawn` tool is available, you are in Pi; load the `claude-agent-sdk` skill. Otherwise you are in Claude Code. Later steps name only the role, and this table says how to run it:
+
+| | Pi | Claude Code |
+| --- | --- | --- |
+| Opus worker | `claude_agent_spawn` with `model: "claude-opus-5-6"`, `reasoning_effort: "high"` | `Agent` with `subagent_type: "general-purpose"`, `model: "opus"`, `effort: "high"` |
+| Haiku worker | `claude_agent_spawn` with `model: "haiku"`, `reasoning_effort: "high"` | `Agent` with `subagent_type: "general-purpose"`, `model: "haiku"`, `effort: "high"` |
+| Repo folder | Set `working_dir` to the absolute repo path | Covered by the brief, because `Agent` has no such setting |
+| Wait for workers | `claude_agent_wait` | Wait for each call's report. If a call returns only an agent ID, wait for its completion notification |
+| Check the model | `claude_agent_check` shows it after the worker finishes | Read its transcript with the command below |
+| Run the Pi review | Bash in the foreground, without a `timeout` | Bash with `run_in_background: true`, because foreground calls stop at 10 minutes by default. Wait for it to finish |
+
+- Start independent workers together, at most four at once.
+- Every worker starts fresh and sees none of this conversation, so its brief must be complete. Use absolute paths for repos, specs, reports, and skills.
+- A worker cannot ask the user. It reports a blocker, and you ask.
+- A returned agent ID is not a result. When a worker finishes, read its full report for errors and blockers, and check that it ran on the model family the table names.
+- Do not review, switch branches, commit, or push while a worker that writes code is running. Stop an abandoned worker before you replace it.
+
+In Claude Code, list the models a worker ran on with:
+
+```bash
+grep -oh '"model":"claude[^"]*"' ~/.claude/projects/*/*/subagents/agent-<id>.jsonl | sort -u
+```
 
 ## Inputs
 
-- **Brief mode (default):** a path to a brief file. If the user gives an inline task instead, write it to a scratch brief outside the repo, so that the subagents and Pi work from the same spec.
+- **Brief mode (default):** a path to a brief file. If the user gives an inline task instead, write it to a scratch brief outside the repo, so that the workers and Pi work from the same spec.
 - **Plan mode:** `--plan <plan-path>` points to a plan written by `plan-implementation`. Use this mode only when the flag is given. Never infer it from the file's contents.
 - **Master plan mode:** `--plan` points to a file with a `## Child Plans` heading, outside any code block. Only for such a file, read [references/master-plan-mode.md](references/master-plan-mode.md) before step 1; it changes how the steps below run. Every other `--plan` file is an ordinary plan.
 - `--rounds N` sets the maximum number of review rounds. The default is 3.
@@ -20,27 +47,32 @@ You orchestrate, and you own git and the MRs. Opus subagents write the code, Pi 
 
 ## 1. Prepare
 
-1. Read the brief or plan in full. Look for contradictions, for example a Goal that says "don't run tests" while a Step asks for them. Pick the reading the document states most plainly, and record the choice for the subagents' briefs and the final report. Ask the user only if the conflict changes what gets built.
-2. List the repos the brief or plan changes. If it does not make clear which repos are involved, ask. Most runs have one repo; every step below that names a repo runs once per repo.
-3. In each repo, record the start SHA with `git rev-parse HEAD`. Then record `git status --short`; the files it lists are not yours to stage or commit.
-4. In each repo, find the default branch with `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@'`, falling back to `main`. Find the platform from `git remote get-url origin`: a `github.com` remote is GitHub, and any other host is GitLab.
-5. In brief mode, if a repo's current branch is its default branch, stop and ask which branch to use. Every repo uses the same branch name. In plan mode, `implement-plan` creates the branch itself.
+1. Confirm the prerequisites before changing any repo: the worker tools above, the exact model ID `openai-codex/gpt-6.1-sol` in `pi --list-models "gpt-6.1-sol"`, and the SKILL.md files of `pi-subagent`, `code-review`, and `pr-mr-description`, plus `implement-plan` in plan mode. Look for each skill at `../<skill-name>/SKILL.md` relative to this skill's directory, or else in your other skill folders.
+2. Read the brief or plan in full. Look for contradictions, for example a Goal that says "don't run tests" while a Step asks for them. Pick the reading the document states most plainly, and record the choice for the workers' briefs and the final report. Ask the user only if the conflict changes what gets built.
+3. List the repos the brief or plan changes. If it does not make clear which repos are involved, ask. Most runs have one repo; every step below that names a repo runs once per repo.
+4. In each repo, record the start SHA with `git rev-parse HEAD`. Then record `git status --short`; the files it lists are not yours to stage or commit.
+5. In each repo, find the default branch with `git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@'`, falling back to `main`. Find the platform from `git remote get-url origin`: a `github.com` remote is GitHub, and any other host is GitLab.
+6. In brief mode, if a repo's current branch is its default branch, stop and ask which branch to use. Every repo uses the same branch name. In plan mode, `implement-plan` creates the branch itself.
 
 ## 2. Implement
 
-Spawn one Agent per repo with `subagent_type: "general-purpose"` and `model: "opus"`, running in the background. Start them together; they work independently of each other. Fill in this brief:
+Start one Opus worker per repo, all together. Fill in this brief:
 
 ```markdown
-Repo: <path>   Branch: <branch>
-<Multi-repo>  Change only this repo. Other agents handle <other repo paths>.
+Repo: <absolute-path>   Branch: <branch>
+Work only in this folder: start every shell command with `cd "<absolute-path>" &&`, and use absolute file paths.
+Repo instructions: <absolute paths of the AGENTS.md and CLAUDE.md files that apply>. Read and follow them first.
+Skills: <absolute SKILL.md paths of the skills that match this work, plus implement-plan in plan mode>.
+<Multi-repo>  Change only this repo. Other workers handle <other repo paths>.
 <Brief mode>  Spec: <brief-path>. Make only the changes it describes for this repo. Ignore its process steps (review, commit, push).
-<Plan mode>   Plan: <plan-path>. Invoke the `implement-plan` skill on it and follow it, with these exceptions:
+<Plan mode>   Plan: <plan-path>. Read the `implement-plan` SKILL.md and follow it on this plan, with these exceptions:
               run every task inline, and stop after writing the report instead of handing off to code-review.
 <Plan mode, multi-repo>  Run only the tasks that change this repo, and write the report as <plan-dir>/<plan-slug>.<repo-name>.report.md.
-<If any>      Reading of contradictions: <the choice from step 1.1>
+<If any>      Reading of contradictions: <the choice from step 1.2>
 
 Rules:
-- Before editing, invoke every skill whose description matches the files and kind of change. If you are unsure whether one applies, stop and ask me.
+- Before editing, read and follow the skills above and any other skill whose description matches the files and kind of change. If one is missing, or you are unsure whether it applies, stop and report back to me.
+- Do all the work yourself. Do not start subagents or reviews. You cannot ask the user anything, so report every question to me as a blocker.
 - <Brief mode> Do not stage, commit, stash, or push. I own git.
 - <Plan mode> Commit as implement-plan says. Never push.
 - Do not run `git status` or `git diff`. I check the worktree myself.
@@ -55,36 +87,58 @@ Report back:
 - Each check you ran, with its result, and each check you skipped.
 ```
 
-When the reports arrive, compare each one with the spec yourself. Treat every departure as a deviation, even one the subagent did not label as such. In a multi-repo run, also read each repo's diff since its start SHA and confirm the repos agree where they meet (a field, an endpoint, a payload shape) as the spec defines it; a mismatch is a deviation. If a deviation changes what gets built, ask the user before continuing. Otherwise, carry it into the final report with your judgment of whether it was justified.
+When the reports arrive, compare each one with the spec yourself. Treat every departure as a deviation, even one the worker did not label as such. In a multi-repo run, also read each repo's diff since its start SHA and confirm the repos agree where they meet (a field, an endpoint, a payload shape) as the spec defines it; a mismatch is a deviation. If a deviation changes what gets built, ask the user before continuing. Otherwise, carry it into the final report with your judgment of whether it was justified.
+
+If a worker stops on a blocker, resolve it with the user, then start a fresh Opus worker with the same brief plus:
+
+```markdown
+Continuing earlier work: <what is done, the current SHA, and the user's decision>.
+The commits since <start-sha>, the existing report, and the uncommitted changes outside this baseline belong to this work: <files from step 1.4>.
+You are approved to resume at the first unfinished task and to update the report. Do not ask again.
+```
 
 ## 3. Review loop
 
 Repeat up to the round limit:
 
-1. Run Pi through the `pi-subagent` skill, in the background, with the task below. One Pi run covers every repo.
+1. Start a fresh Pi run through the `pi-subagent` skill, with `--model "openai-codex/gpt-6.1-sol" --thinking "high"` and the task below. One Pi run covers every repo. Read its full output before continuing, because Pi can exit 0 even when a review axis failed.
 2. Pi returns code-review's step 6 report for each repo. The issues to fix are its Critical and Required findings. Consider and Nit findings are not fixed; list them in the final report.
 3. If no Critical or Required finding remains, stop the loop.
-4. If any finding is escalated, ask the user to decide it before sending anything to a subagent.
-5. Send each repo's issues to that repo's subagent with SendMessage, so it keeps its context. Do not spawn a new agent. In plan mode, it commits each fix as its own commit. In brief mode, it leaves the fixes uncommitted.
+4. If any finding is escalated, ask the user to decide it before starting a fix worker.
+5. Start a fresh Opus worker for each repo with issues, using the fix brief below. Read its check results before the next round.
 
 After the last round, do not fix what remains. List it in the report as open.
 
-Pi task, filled into the `pi-subagent` command:
+Fix brief:
+
+```markdown
+Fix only the findings below. The original brief is context, not an instruction to start over.
+Findings: <this repo's Critical and Required findings, in full>
+Original brief: <the complete step 2 brief>
+Earlier work: <the worker's report, with its deviations and check results>
+Current state: branch <branch> at <current-sha>. The changes since <start-sha>, including uncommitted ones, belong to this work. These baseline files do not: <files from step 1.4>.
+<Plan mode>   Commit each fix as its own commit. You are approved to update the existing report at <report-path>.
+<Brief mode>  Leave the fixes uncommitted.
+Run focused checks on what you changed, within the original brief's rules on tests.
+Report back: how each finding was fixed, files changed, deviations, and each check with its result.
+```
+
+Pi task, filled into the `pi-subagent` command. Its last line replaces that command's `Do not delegate further.`:
 
 ```text
-Goal: Run the code-review skill once per repository below, on its changes since its start SHA, with these spec paths: <brief-path> | <plan-path> <report-path(s)>. Stop after step 6 (verify and report). Do not run fix mode or comment mode.
+Goal: Read and follow <absolute path of code-review's SKILL.md> once per repository below, on its changes since its start SHA, with model=openai-codex/gpt-6.1-sol:high and these spec paths: <brief-path> | <plan-path> <report-path(s)>. Stop after step 6 (verify and report). Do not run fix mode or comment mode.
 Repositories: <repo-path> since <start-sha>, one per line.
 Context: <brief mode: "The changes are uncommitted." | plan mode: "The changes are committed per task, plus any uncommitted fixes."> <multi-repo: "The repositories implement one spec together. Read the others when a finding depends on how they meet.">
-Authority: Read-only. Do not edit, stage, or commit files.
-Return: The step 6 report for each repository, grouped by repository, with each finding's severity and axis. If a repository has none, say "No issues" for it.
-Delegate only to the sub-agents the code-review skill calls for.
+Authority: Read-only in the repositories. Do not edit, stage, or commit files there. You may write code-review's scratch files outside them.
+Return: The step 6 report for each repository, grouped by repository, with each finding's severity and axis. If a repository has none, say "No issues" for it. List every check that was run, with its result.
+Delegate only to code-review's three axes, and tell them not to delegate further. If an axis cannot run on that model or fails, report the exact error and stop. Do not substitute another model or review the axis yourself.
 ```
 
 ## 4. Commit and push
 
 In each repo:
 
-1. Run `git status --short` and compare it with the baseline from step 1.3. Your files are the ones that are new or changed since then.
+1. Run `git status --short` and compare it with the baseline from step 1.4. Your files are the ones that are new or changed since then.
 2. Never stage `.claude/`, `prompts/`, plan files (`docs/plans/`, `docs/adr/`, `GLOSSARY.md`), the brief, or the implementation report, unless the repo's instructions allow it.
 3. **Brief mode:** stage your files by path, never with `git add -A` or `git commit -a`. Match the style of `git log --oneline -10`, for example `ABC-123 - Add empty cart message`. Add the session's attribution trailer.
 4. **Plan mode:** run `git diff --name-only <start-sha>..HEAD`. If it lists a file from step 2's never-stage list, stop and ask; do not rewrite history yourself. If uncommitted files from the work remain, ask before committing them.
@@ -108,20 +162,22 @@ Skip this step with `--no-push`, and for any repo whose push failed.
    - GitLab: `glab mr list --source-branch <branch> -F json`
 
    If one exists, reuse it. Do not change its title, target, or state, because the user may have set them by hand. If its target differs from step 5.2, note it for the report.
-5. **Otherwise create it** with a placeholder body, which the Haiku subagent replaces. Add `--draft` when step 5.3 says draft.
+5. **Otherwise create it** with a placeholder body, which the Haiku worker replaces. Add `--draft` when step 5.3 says draft.
    - GitHub: `gh pr create --head <branch> --base <target> --title "<title>" --body "Description pending."`
    - GitLab: `glab mr create --source-branch <branch> --target-branch <target> --title "<title>" --description "Description pending." --yes`
-6. **Write the descriptions.** Once every MR exists, spawn one fresh Agent per MR with `subagent_type: "general-purpose"`, `model: "haiku"`, and `effort: "high"`, in the foreground. Start them together. Fill in this brief:
+6. **Write the descriptions.** Once every MR exists, start one Haiku worker per MR, all together. Wait for every report before step 5.7. Fill in this brief:
 
    ```markdown
-   Repo: <path>   Platform: <github|gitlab>   MR: <id> <url>   Target: <target-branch>
+   Repo: <absolute-path>   Platform: <github|gitlab>   MR: <id> <url>   Target: <target-branch>
+   Start every shell command with `cd "<absolute-path>" &&`.
    Background, to read only: <brief-or-plan-path> <report-path(s)>. They are not in the repo, so never link, name, or paste them, or anything under prompts/.
    <Multi-repo> Sibling MRs, part of the same change: <url>, one per line. Mention and link each one in the description.
 
-   Invoke the `pr-mr-description` skill with `<platform> <id> origin/<target-branch>` and apply the description to this MR.
+   Read and follow <absolute path of pr-mr-description's SKILL.md> with the arguments `<platform> <id> origin/<target-branch>`, and apply the description to this MR.
 
    Rules:
    - Change only the description. Do not edit files, commit, push, or change the title, target, draft state, labels, assignees, or reviewers.
+   - Do not start subagents. You cannot ask the user anything.
    - If anything is unclear, or the MR does not match the details above (for example, its target branch), stop and report back instead of guessing.
 
    Report back:
@@ -130,7 +186,7 @@ Skip this step with `--no-push`, and for any repo whose push failed.
    - Anything you flagged, such as a mismatch or a claim the diff does not support.
    ```
 
-7. **Check each MR yourself.** Do not trust the subagent's summary. Read it back with `gh pr view <id> --json url,baseRefName,isDraft,body` or `glab mr view <id> -F json`. Confirm that the target is the one from step 5.2, that the description replaced the placeholder, that it does not link or quote the brief, plan, report, or `prompts/`, and, in a multi-repo run, that it links the sibling MRs. Record every failed check for the report; do not edit the MR yourself.
+7. **Check each MR yourself.** Do not trust the worker's summary. Read it back with `gh pr view <id> --json url,baseRefName,isDraft,body` or `glab mr view <id> -F json`. Confirm that the target is the one from step 5.2, that the description replaced the placeholder, that it does not link or quote the brief, plan, report, or `prompts/`, and, in a multi-repo run, that it links the sibling MRs. Record every failed check for the report; do not edit the MR yourself.
 
 ## 6. Report
 
@@ -157,20 +213,21 @@ Use this structure:
 - <findings left after the last round, and escalated ones>
 
 ## MR notes
-- <what the Haiku subagents flagged, failed read-back checks, a reused MR's unexpected target, a fallback title>
+- <what the Haiku workers flagged, failed read-back checks, a reused MR's unexpected target, a fallback title>
 
 ## Checks
-- Ran: <command> — <result> — <subagent | orchestrator>
+- Ran: <command> — <result> — <worker | reviewer | orchestrator>
 - Not verified: <tests not run, visual or runtime behavior, anything Pi's review could not prove>
 ```
 
 ## Gotchas
 
-- Pi's "No issues" means the diff reads correctly. It is not proof that the change works: Pi runs no tests and never sees the UI. Always fill in "Not verified".
-- In a past run, the brief said "if no woff2 converter is installed, stop and ask", and the subagent found one in `node_modules` and used it without saying so. Subagents resolve "stop and ask" conditions themselves, so check each one in the spec against the report.
-- `pi-subagent` normally ends the task with `Do not delegate further.` This task replaces that line, because code-review spawns its three axis sub-agents. Without them, the review degrades to a single pass.
-- Each Pi run starts a fresh session, so code-review's follow-up rounds do not apply. Every round is a full review of everything since the start SHA. That is why the start SHA is recorded before the subagents run.
-- The brief tells each subagent to run `implement-plan` inline. In delegated mode, the context would sit with throwaway workers, and the fixes you send with SendMessage would reach an agent that never saw the code.
+- Pi's "No issues" means the diff reads correctly. It is not proof that the change works. Report only the checks that were actually run, and always fill in "Not verified".
+- In a past run, the brief said "if no woff2 converter is installed, stop and ask", and the worker found one in `node_modules` and used it without saying so. Workers resolve "stop and ask" conditions themselves, so check each one in the spec against the report.
+- The Pi task must allow code-review's three axes, or the review degrades to a single pass. It must also pass `model=`, because `--model` sets only the coordinator and the axes would keep their own defaults.
+- Each Pi run starts a fresh session, so code-review's follow-up rounds do not apply. Every round is a full review of everything since the start SHA. That is why the start SHA is recorded before the workers run.
+- The brief tells each worker to run `implement-plan` inline, because Pi's Claude workers cannot start subagents.
+- Pi refuses to start a Claude worker in a folder the user has not trusted. Ask the user to trust it; do not grant trust yourself.
 - When the user later asks for "just these tests", run the project's own test script with the spec path (for example `pnpm test <spec>`). Do not call the runner directly; the script carries the project's config.
-- `pr-mr-description` asks the user before creating an MR when none exists, which stalls a foreground subagent. That is why step 5 creates every MR before the Haiku subagents start.
+- `pr-mr-description` asks the user before creating an MR when none exists, which a worker cannot do. That is why step 5 creates every MR before the Haiku workers start.
 - In C2R-1818, a hand-made MR targeted the epic branch `C2R-1809` instead of `main`. Haiku caught it only because its brief named the expected target. Always pass the target, and read it back in step 5.7.

@@ -29,7 +29,7 @@ Each child is a complete plan in the `plan-implementation` format, with its own 
 
 ## Check before the first part
 
-Read the master and every child in full, and do steps 1.1, 1.2, and 1.4 for all of them. Resolve every plan path to an absolute path. Stop and ask, without starting any part, if:
+Read the master and every child in full, and do steps 1.1, 1.2, 1.3, and 1.5 for all of them. Resolve every plan path to an absolute path. Stop and ask, without starting any part, if:
 
 - the master has its own `## Tasks`, or its list is empty, is not numbered, or repeats a child;
 - a child is unreadable, has no `## Tasks` or `## Validation`, or has its own `## Child Plans`;
@@ -49,22 +49,22 @@ Finish steps 1–5 for one part before starting the next, and never run two part
 - First part: run `git fetch origin <target>`, then `git switch --no-track -c <branch> origin/<target>`. The target is `--target` if given, else the default branch.
 - Every later part: run `git switch -c <branch> <previous-final-sha>`. Do not wait for the previous MR to merge.
 
-Then record the start SHA and the `git status --short` baseline from step 1.3. The start SHA stays fixed for the whole part. Confirm the master and child are still readable; if they are tracked files the new branch lacks, stop and ask.
+Then record the start SHA and the `git status --short` baseline from step 1.4. The start SHA stays fixed for the whole part. Confirm the master and child are still readable; if they are tracked files the new branch lacks, stop and ask.
 
-**Step 2, implement.** Spawn a new Agent for each part with `model: "opus"` and `effort: "high"`. Fill in the step 2 brief with the child as the plan and tests allowed. Replace the restriction on `git status` and `git diff` with:
+**Step 2, implement.** Start a fresh Opus worker for each part. Fill in the step 2 brief with the child as the plan and tests allowed. Replace the restriction on `git status` and `git diff` with:
 
 ```markdown
 Master plan: <master-path>. Read it first for shared context, decisions, and acceptance criteria. Implement only <child-path>; other parts are separate work.
 Branch: I already created it. Stay on it. Check the worktree as implement-plan requires. These baseline files are not yours to change or commit: <list>.
 Report: <child-dir>/<child-slug>.report.md. Leave it uncommitted.
+Commit every other change that belongs to this part before you finish.
 ```
 
-**Step 3, review.** Before each round, stop if the wrong branch is checked out. Have the implementer commit any remaining changes belonging to this part, apart from the report. Record `HEAD` as the reviewed SHA.
+**Step 3, review.** Before each round, stop if the wrong branch is checked out. If changes belonging to this part are still uncommitted, apart from the report, start a fresh Opus worker to commit them. Record `HEAD` as the reviewed SHA.
 
-- Every round is a new Pi run through `pi-subagent` with `--model "openai-codex/gpt-6.1-sol" --thinking "high"`. Confirm the exact model ID first, as that skill describes.
 - In the Pi task, use the part's start SHA and these spec paths: `<master-path> <child-path> <report-path>`. Add to its Context: "Review only this part. The child plan sets its scope. Work the master assigns to other parts is not missing work. Ignore these untracked files, which predate the part: <list>."
 - `--rounds` applies to each part separately.
-- When you send fixes to the part's implementer, also ask it to rerun the **Validate** command of every affected task and the child's `## Validation` checks, then update the report. Read the results before the next round.
+- Add to the fix brief: "Commit every fix. Rerun the **Validate** command of every affected task and the child's `## Validation` checks, then update the report."
 
 **Gate.** Continue to step 4 only when all of these are true:
 
@@ -82,7 +82,7 @@ With `--no-push`, still create every branch from the previous final SHA, so the 
 
 ## When a part stops
 
-Stop the whole run when a gate fails after the last round, the implementer reports a blocker, the Opus or Pi run cannot use the named model and effort, or a push or MR fails. Never substitute another model or effort. Do not push the stopped part or open its MR if its gate did not pass, and do not start later parts. Leave its commits and every earlier MR in place, then report. Continue only if the user resolves the problem or explicitly waives it, and list each waiver under Deviations. A part waived with Critical or Required findings open gets a draft MR.
+Stop the whole run when a gate fails after the last round, a worker reports a blocker, a required tool, model, effort, or review axis is unavailable, or a push or MR fails. Do not push the stopped part or open its MR if its gate did not pass, and do not start later parts. Leave its commits and every earlier MR in place, then report. Continue only if the user resolves the problem or explicitly waives it, and list each waiver under Deviations. A part waived with Critical or Required findings open gets a draft MR.
 
 ## Report
 

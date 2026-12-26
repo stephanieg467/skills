@@ -11,7 +11,7 @@ These are the skills that I created myself and use on a daily basis. Copy and pa
 
 ## From ticket to merge request
 
-`decide-architecture` debates open questions with the other agent through `second-opinion`, asks you only what is yours to decide, and waits for one approval. It then follows `plan-implementation` and, in Claude Code, `orchestrate-implementation` up to an open merge request. In Pi, it stops after the plan and gives you the command to run in Claude Code. Install these skills together with `understand-intent`, `implement-plan`, `code-review`, `pr-mr-description`, and `pi-subagent`. Pi also needs its `claude-agent-sdk` skill. `code-review` runs its review axes in Pi, through `pi-subagents` and two agents you define yourself: `code-reviewer` and `spec-reviewer`.
+`decide-architecture` debates open questions with the other agent through `second-opinion`, asks you only what is yours to decide, and waits for one approval. It then follows `plan-implementation` and `orchestrate-implementation` up to an open merge request. This works in both Pi and Claude Code. In either one, Claude Opus writes the code, GPT-6.1 Sol reviews it in Pi, and Claude Haiku writes the merge request description. In Claude Code, the workers use your session's permissions, so start it in a mode that allows edits, commits, and pushes. Install these skills together with `understand-intent`, `implement-plan`, `code-review`, `pr-mr-description`, and `pi-subagent`. Pi also needs its `claude-agent-sdk` skill and the `claude-agents` extension, and each repo must be trusted in Pi. `code-review` runs its review axes in Pi, through `pi-subagents` and two agents you define yourself: `code-reviewer` and `spec-reviewer`.
 
 ## QA and demos
 

@@ -147,7 +147,6 @@ Reply "approve, stop after the document" to get only the document.
 
 - `<branch>` is the current branch. If that is the default branch, name a new one that includes the ticket key.
 - `<target>` is the repo's default branch, unless the work belongs to an epic branch.
-- In Pi, the approve line ends after "plan the work", followed by "and give you the command that builds it in Claude Code".
 - If the status will not be Accepted, offer only the document.
 
 The original request is not approval. If the user corrects something, show only what changed and ask again. Use exactly one status:
@@ -183,6 +182,6 @@ If the user stopped at the document, or the status is not Accepted, report its p
 Otherwise continue without asking again. The next two skills cannot be invoked as skills, so read each SKILL.md and follow it, using the input below wherever it says `$ARGUMENTS`. Find it at `../<skill-name>/SKILL.md` relative to this skill's directory, or else in your other skill folders. If it is missing, stop and say which skill to install.
 
 1. `plan-implementation`, with the ticket and the architecture document's path.
-2. `orchestrate-implementation`, with `--plan <absolute-plan-path>`, plus `--target <target>` if that is not the default branch. It needs Claude Code's subagents, so in Pi, stop here and give the user the full `/orchestrate-implementation …` command to run in Claude Code from the project directory.
+2. `orchestrate-implementation`, with `--plan <absolute-plan-path>`, plus `--target <target>` if that is not the default branch.
 
 During the run, stop only for a new always-ask item or where those skills say to stop. Ask it, then carry on from the same point.

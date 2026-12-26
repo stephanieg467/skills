@@ -207,7 +207,7 @@ Then report to the user in a few short lines, omitting what is empty:
 - the "Decided for you" list, with only choices they have not seen;
 - review findings you did not apply, one line each, or that the review did not happen;
 - risks and verification blockers that matter;
-- the next command, `/orchestrate-implementation --plan <absolute-plan-path>` in Claude Code, unless `decide-architecture` is running this skill and continues by itself.
+- the next command, `/orchestrate-implementation --plan <absolute-plan-path>` in Claude Code or `/skill:orchestrate-implementation --plan <absolute-plan-path>` in Pi, whichever is running, unless `decide-architecture` is running this skill and continues by itself.
 
 ## Gotchas
 
