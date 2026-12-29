@@ -45,6 +45,29 @@ For a browser-inclusive readiness frame, run this inside the journey with a fres
 ffmpeg -n -loglevel error -f x11grab -video_size 1600x1000 -i "$DISPLAY" -frames:v 1 "$out/internal/review/browser.png"
 ```
 
+### Page source and DOM stills
+
+Run the capture helper with a journey like this. The still is the deliverable; keep the short clip in `internal/`.
+
+```bash
+prepare() {
+  ab open "$target"
+  keys Control_L u  # Opens the real view-source tab and selects it.
+  sleep 2
+  ab tab  # Confirm the view-source tab is the selected one.
+  ab check 'input[type=checkbox]'  # Line wrap, because built HTML is often one long line.
+  for _ in 1 2 3; do keys Control_L equal; done  # Zoom until the tags are legible.
+  keys Control_L f
+  sleep 1
+  for k in c a n o n i c a l; do keys "$k"; done  # Highlights the first match. Return skips to the next.
+  sleep 1
+  ffmpeg -n -loglevel error -f x11grab -draw_mouse 0 -video_size 1600x1000 -i "$DISPLAY" -frames:v 1 "$out/internal/originals/01-source.png"
+}
+perform() { sleep 1; }
+```
+
+For the live DOM, stay on the page and use `keys Control_L Shift_L c` to open DevTools Elements, then `keys Control_L f` to search it. To count elements, search by XPath, such as `//h1`, because plain `h1` also matches other text. In both views, check that the highlighted match is the actual tag and not the same word inside embedded JSON.
+
 ### Visible readiness and diagnostics
 
 - Give each scene a visible readiness check: the hydrated control works, the expected layout is settled, or the Console result is painted. Use page assertions for page state and a browser-inclusive frame for native UI or Console output; evaluation returning does not establish visible paint.
