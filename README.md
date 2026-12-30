@@ -13,6 +13,12 @@ These are the skills that I created myself and use on a daily basis. Copy and pa
 
 `decide-architecture` debates open questions with the other agent through `second-opinion`, asks you only what is yours to decide, and waits for one approval. It then follows `plan-implementation` and `orchestrate-implementation` up to an open merge request. This works in both Pi and Claude Code. In either one, Claude Opus writes the code, GPT-6.1 Sol reviews it in Pi, and Claude Haiku writes the merge request description. In Claude Code, the workers use your session's permissions, so start it in a mode that allows edits, commits, and pushes. Install these skills together with `understand-intent`, `implement-plan`, `code-review`, `pr-mr-description`, and `pi-subagent`. Pi also needs its `claude-agent-sdk` skill and the `claude-agents` extension, and each repo must be trusted in Pi. `code-review` runs its review axes on GPT. In Pi it uses `pi-subagents` and two agents you define yourself: `code-reviewer` and `spec-reviewer`. In Claude Code it runs one `pi` process per axis.
 
+## Several projects, unattended
+
+`/orchestrate-work <text | path>` takes tickets, descriptions, and colleagues' MRs across several projects and works through them while you are away. Code tasks end in an open MR, reviews end in posted comments, and the run ends with a short summary. The agents make the decisions you would normally be asked, and flag them. It never merges, deploys, or edits tickets.
+
+It runs in Claude Code only, and only you can start it. Start the session in the folder that holds your repos, in a mode that never stops for permission. It uses the skills from the section above, plus `second-opinion`. It works in your real folders, so leave a repo alone while a run is using it.
+
 ## QA and demos
 
 Pi's [qa agent](agents/pi/qa.md) uses [qa-evidence](qa-evidence/SKILL.md) and [agent-browser](https://github.com/vercel-labs/agent-browser) to verify changes in the running app, explore related regressions, and capture polished media on request. It reuses local verification skills. See [recording setup](qa-evidence/references/recording.md) for the Linux/WSL capture tools.

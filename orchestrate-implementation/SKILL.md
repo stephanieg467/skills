@@ -75,7 +75,7 @@ Rules:
 - Do all the work yourself. Do not start subagents or reviews. You cannot ask the user anything, so report every question to me as a blocker.
 - <Brief mode> Do not stage, commit, stash, or push. I own git.
 - <Plan mode> Commit as implement-plan says. Never push.
-- Do not run `git status` or `git diff`. I check the worktree myself.
+- Do not run `git status` or `git diff`, except the `git status` that `implement-plan` asks for. I check the worktree myself.
 - If the spec says to stop and ask in some situation, stop and report back to me. Do not pick an alternative yourself.
 - Use the project's own scripts (package.json, composer.json, Makefile, and so on) for lint, type checks, and tests. Do not assume a runner.
 - Run lint and type checks on the files you touched. Run tests only if the spec allows it: <yes/no>.
