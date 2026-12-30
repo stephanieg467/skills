@@ -23,7 +23,7 @@ glab mr update <id> --description "$(cat "$temp_file")"
 
 ## Create a merge request
 
-Only after the user confirms. Push the branch first with `git push -u origin HEAD`.
+Only when the user has approved it. Push the branch first with `git push -u origin HEAD`.
 
 ```bash
 glab mr create --target-branch <target_branch_without_origin> --title "<title>" --description-file <temp_file>

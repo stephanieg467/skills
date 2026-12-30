@@ -17,7 +17,7 @@ gh pr edit <id> --body-file <temp_file>
 
 ## Create a pull request
 
-Only after the user confirms. Push the branch first with `git push -u origin HEAD`.
+Only when the user has approved it. Push the branch first with `git push -u origin HEAD`.
 
 ```bash
 gh pr create --base <target_branch_without_origin> --title "<title>" --body-file <temp_file>

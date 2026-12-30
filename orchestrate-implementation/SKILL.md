@@ -229,5 +229,5 @@ Use this structure:
 - The brief tells each worker to run `implement-plan` inline, because Pi's Claude workers cannot start subagents.
 - Pi refuses to start a Claude worker in a folder the user has not trusted. Ask the user to trust it; do not grant trust yourself.
 - When the user later asks for "just these tests", run the project's own test script with the spec path (for example `pnpm test <spec>`). Do not call the runner directly; the script carries the project's config.
-- `pr-mr-description` asks the user before creating an MR when none exists, which a worker cannot do. That is why step 5 creates every MR before the Haiku workers start.
+- `pr-mr-description` stops and reports when no MR exists, unless creating one was approved. That is why step 5 creates every MR before the Haiku workers start.
 - In C2R-1818, a hand-made MR targeted the epic branch `C2R-1809` instead of `main`. Haiku caught it only because its brief named the expected target. Always pass the target, and read it back in step 5.7.

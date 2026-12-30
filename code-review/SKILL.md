@@ -210,6 +210,8 @@ Before declaring completion, verify the final state yourself:
 
 Report the rounds, the findings fixed, the findings still open (including escalated and declined ones), the checks run with outcomes and who ran them, and runtime verification results with evidence paths. Report failed or blocked verification explicitly rather than assigning smoke checks to the user.
 
+If the branch has an open PR/MR and you fixed anything, end the report with: "The PR/MR description may be out of date once these fixes are pushed. Run `pr-mr-description` after the push." The description covers only pushed commits, so do not run it while the fixes are uncommitted.
+
 ## Why separate axes
 
 A change can pass one axis and fail another:

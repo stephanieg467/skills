@@ -1,27 +1,34 @@
 ---
 name: pr-mr-description
-description: Use whenever the user asks to write, update, or improve a pull request or merge request description, or to write up changes for review.
-argument-hint: "[github|gitlab] [pr-or-mr-id] [target-branch]"
+description: Use when the user asks to write, update, or improve a pull request or merge request description or to write up changes for review. Also use after every git push of new commits, such as review fixes, to a branch that may have an open PR/MR. The user wants the description kept current as part of the push, so run it without asking.
+argument-hint: "[github|gitlab] [pr-or-mr-id] [target-branch] [what changed and why]"
+context: fork
+model: haiku
+effort: high
+background: false
 ---
 
 # PR/MR Description
 
-Write a description that tells a reviewer why the change exists and what shape it takes, then put it on the pull request (GitHub) or merge request (GitLab).
+Write or update a description that tells a reviewer why the change exists and what shape it takes, then put it on the pull request (GitHub) or merge request (GitLab).
+
+This skill can run in a sub-agent that cannot ask questions. Where a step says to stop and report, end with what is missing, so the caller can ask the user and run the skill again.
 
 ## 1. Resolve the inputs
 
-Treat arguments as authoritative and do not ask the user to confirm them. Arguments are positional: `<platform> <id> [target-branch]`, for example `/pr-mr-description gitlab 123 origin/develop`.
+Treat arguments as authoritative and do not ask the user to confirm them. Arguments are positional: `<platform> <id> [target-branch] [what changed and why]`, for example `/pr-mr-description gitlab 123 origin/develop Review fixes: retries are now off by default because they doubled charges`. All of them are optional.
 
 - **Platform:** Normalize `gh` to `github` and `glab` to `gitlab`. If no platform is given, infer it from `git remote get-url origin`.
 - **ID:** If no ID is given, look up the PR/MR for the current branch.
 - **Target branch:** If none is given, use the PR/MR's target branch. If there is no PR/MR yet, use `origin/main`.
+- **What changed and why:** Any remaining text is background from the caller. Use it for reasons the diff cannot show, and check what it says about the code against the diff.
 
 Then read the platform reference. It has the commands for every later step.
 
 - For GitHub, read [references/github-pull-requests.md](references/github-pull-requests.md).
 - For GitLab, read [references/gitlab-merge-requests.md](references/gitlab-merge-requests.md).
 
-Ask a follow-up only when the platform cannot be inferred. If no PR/MR exists for the branch, ask whether to create one before doing so.
+If the platform cannot be inferred, stop and report. If no PR/MR exists for the branch, create one only when the arguments or the user already approved it. Otherwise, stop and report that there is none.
 
 ## 2. Gather context
 
@@ -32,9 +39,18 @@ Ask a follow-up only when the platform cannot be inferred. If no PR/MR exists fo
 5. Read the existing PR/MR description, if any.
 6. Look for a ticket ID in the branch name, commit messages, and existing description.
 
-## 3. Write the description
+## 3. Write or update the description
 
-Fill in [assets/description-template.md](assets/description-template.md). It is a sensible default; drop optional sections that do not apply.
+If the PR/MR has no description, has only a placeholder, or the user asked for a rewrite, fill in [assets/description-template.md](assets/description-template.md). It is a sensible default; drop optional sections that do not apply.
+
+Otherwise, update the existing description instead of rewriting it, because people may have edited it or already reviewed against it:
+
+1. Check every statement in it, including each **How to Test** step, against the full diff from section 2. Checking only the newest commits misses statements that were already wrong.
+2. Correct or remove what no longer matches, and add behavior the description leaves out.
+3. Leave accurate text as it is, including its wording and section order. If the diff can neither confirm nor contradict a statement, such as a measurement or a product decision, keep it and mention it in your reply.
+4. If nothing is stale or missing, skip section 4 and reply that the description is still accurate.
+
+Describe what the PR/MR does now, not how it got there. Leave out phrases like "after review, changed…", because the commits already carry that history.
 
 If the change alters a structure a reviewer must hold in their head (a schema, API contract, type, file layout, component tree, or call flow), read [references/change-outline-views.md](references/change-outline-views.md) and add one to three views under **Changes**.
 
@@ -93,7 +109,7 @@ Closes ABC-482
 
 1. Save the Markdown to a temporary file under `$HOME/.cache/pr-mr-description/`, not `/tmp`. A snap-installed `glab` has a private `/tmp` and cannot read files written there.
 2. Verify the CLI is available and update the PR/MR with the command from the platform reference.
-3. If the update succeeds, reply with one line naming the platform, the PR/MR number, and its URL.
+3. If the update succeeds, reply with one line naming the platform, the PR/MR number, and its URL. If you updated an existing description, add one short line per correction or addition.
 4. If the update fails, report the CLI error and give the Markdown as a manual fallback.
 5. Remove the temporary file.
 
