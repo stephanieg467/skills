@@ -158,13 +158,29 @@ End with:
 Make no code changes, and replace step 6's report with the one in step 5 below. Asking for comment mode is the go-ahead to post, so run these steps without asking, except where one says to ask.
 
 1. **Verify independently.** Spawn one fresh, read-only sub-agent on the worker model. Its prompt contains the review target (as in step 5), your accepted findings, and the accept, reject, escalate, Standards, and Security rules from step 6. It checks each finding against the code on its own and returns accept, reject, or escalate with a one-line reason. The agreed findings are the ones you both accept. Post only those.
-2. **Draft** one comment per agreed finding, in the format below. When findings from different axes share a cause and a location, write one comment for them. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment. Record each finding comment's path and line next to its body, not in it, because the platform already shows them above an inline comment.
-3. **Check the target.** Find the PR/MR for the current branch. If none exists, output the drafted comments for the user to paste, with the `path:line` above each finding comment, and stop. If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, ask before posting: the comments would point at code reviewers cannot see.
+2. **Check the target.** Find the PR/MR for the current branch. If none exists, draft the comments as in the next step, output them for the user to paste with the `path:line` above each finding comment, and stop. If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, ask before posting: the comments would point at code reviewers cannot see. Then read the existing comments, and set aside every agreed finding that repeats a point already raised, even in a resolved thread, because a second comment would be a duplicate. If you set findings aside and none remain, skip to the report.
+   - GitHub: `gh api --paginate repos/{owner}/{repo}/pulls/<number>/comments` for inline comments, and `gh pr view <number> --comments` for the rest. Neither one shows both.
+   - GitLab: `glab mr note list <iid>`.
+3. **Draft** the comments in the format below.
+   - Write one comment per agreed finding. When findings from different axes share a cause and a location, write one comment for them. When the same issue appears in several places, write one comment on the first and list the other locations in it.
+   - Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three.
+   - Record each finding comment's path and line next to its body, not in it, because the platform already shows them above an inline comment.
+   - End with one summary comment: whether the change is ready to merge, which comments must be fixed first, and which are optional. Name each comment in a few words instead of repeating it. Include the findings set aside as already raised, because they still affect whether the change is ready. If an escalated finding is the only thing that could block the merge, leave the verdict out and tell the user why in the report.
 4. **Post.** Spawn one fresh sub-agent on the poster model with the drafted comments, the path and line for each finding comment, the PR/MR number, and the platform. Its prompt starts: "Read and follow `<skill-dir>/references/posting-brief.md`." ([references/posting-brief.md](references/posting-brief.md))
-5. **Report** to the user: the link to each posted comment, any post that failed, and the findings not posted (rejected by the verifier, or escalated) with one-line reasons.
+5. **Report** to the user: the link to each posted comment, any post that failed, and the findings not posted (rejected by the verifier, already raised, dropped Nits, or escalated) with one-line reasons. For each escalated finding, also draft a question the user could post to the author. Do not post it, because the user may be able to answer it themselves.
+
+These examples show a Required finding, a Consider finding that appears in two places, and a summary:
 
 ````markdown
 Required: `applyDiscount()` reads `$cart->total` before `recalculate()` runs, so a coupon added in the same request applies to the stale total. Moving the call below `recalculate()` on line 91 fixes it, and a test adding a coupon and an item in one request would catch a regression.
+````
+
+````markdown
+Consider: `buildInvoiceTotals()` repeats the tax loop from `buildTotals()`, so a change to tax rounding has to be made twice and the two totals can drift apart. It could call `buildTotals()` instead. The same loop is in `src/Report/Export.php:52`.
+````
+
+````markdown
+Not ready to merge yet. The stale discount total needs fixing first, because customers would be charged the wrong amount. The repeated tax loop is optional and could be a follow-up.
 ````
 
 - Start each finding comment with its severity.
