@@ -131,7 +131,7 @@ Repositories: <repo-path> since <start-sha>, one per line.
 Context: <brief mode: "The changes are uncommitted." | plan mode: "The changes are committed per task, plus any uncommitted fixes."> <multi-repo: "The repositories implement one spec together. Read the others when a finding depends on how they meet.">
 Authority: Read-only in the repositories. Do not edit, stage, or commit files there. You may write code-review's scratch files outside them.
 Return: The step 6 report for each repository, grouped by repository, with each finding's severity and axis. If a repository has none, say "No issues" for it. List every check that was run, with its result.
-Delegate only to code-review's three axes, and tell them not to delegate further. If an axis cannot run on that model or fails, report the exact error and stop. Do not substitute another model or review the axis yourself.
+Delegate only to code-review's four axes, and tell them not to delegate further. If an axis cannot run on that model or fails, report the exact error and stop. Do not substitute another model or review the axis yourself.
 ```
 
 ## 4. Commit and push
@@ -224,7 +224,7 @@ Use this structure:
 
 - Pi's "No issues" means the diff reads correctly. It is not proof that the change works. Report only the checks that were actually run, and always fill in "Not verified".
 - In a past run, the brief said "if no woff2 converter is installed, stop and ask", and the worker found one in `node_modules` and used it without saying so. Workers resolve "stop and ask" conditions themselves, so check each one in the spec against the report.
-- The Pi task must allow code-review's three axes, or the review degrades to a single pass. It must also pass `model=`, because `--model` sets only the coordinator and the axes would keep their own defaults.
+- The Pi task must allow code-review's four axes, or the review degrades to a single pass. It must also pass `model=`, because `--model` sets only the coordinator and the axes would keep their own defaults.
 - Each Pi run starts a fresh session, so code-review's follow-up rounds do not apply. Every round is a full review of everything since the start SHA. That is why the start SHA is recorded before the workers run.
 - The brief tells each worker to run `implement-plan` inline, because Pi's Claude workers cannot start subagents.
 - Pi refuses to start a Claude worker in a folder the user has not trusted. Ask the user to trust it; do not grant trust yourself.

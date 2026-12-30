@@ -4,17 +4,18 @@ description: Use when the user wants to review a branch, PR/MR, work-in-progress
 argument-hint: "[fixed-point] [spec-paths...] [fix|comment] [model=<provider/model-id>[:<effort>]] [worker-model=<model>[:<effort>]] [poster-model=<model>[:<effort>]]"
 ---
 
-Three-axis review of the changes since a fixed point, including uncommitted work:
+Four-axis review of the changes since a fixed point, including uncommitted work:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the plan, ticket, or PR/MR it came from?
-- **Technical**: is the code correct, secure, performant, and simple?
+- **Technical**: is the code correct, performant, and simple?
+- **Security**: does the change let someone do or see something they should not?
 
 Each axis runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill verifies and aggregates their findings. Start every sub-agent with a fresh context window.
 
 Two kinds of sub-agent do the work:
 
-- **The three review axes** run as named Pi agents through Pi's `subagent` tool, in every round. Step 5 has the routing.
+- **The four review axes** run as named Pi agents through Pi's `subagent` tool, in every round. Step 5 has the routing.
 - **The comment verifier, comment poster, and fix worker** run through the `claude-agent-sdk` skill (`claude_agent_spawn` with `model` and `reasoning_effort`). If that skill is not available, use the native sub-agent tool with the same model and effort.
 
 ## Process
@@ -28,7 +29,7 @@ Usage: `/code-review [fixed-point] [spec-paths...] [fix|comment] [model=<provide
 
   | Token | Applies to | Value | Without the token |
   | --- | --- | --- | --- |
-  | `model=` | the three review axes | Pi `provider/model-id` | each named agent's configured model and reasoning |
+  | `model=` | the four review axes | Pi `provider/model-id` | each named agent's configured model and reasoning |
   | `worker-model=` | the comment verifier (step 7) and fix worker (step 8) | Claude model | `opus:high` |
   | `poster-model=` | the comment poster (step 7) | Claude model | `haiku:high` |
 
@@ -63,13 +64,14 @@ Look for the originating spec, in this order, and stop at the first hit:
 
 If a skill conflicts with a repo file, the repo file wins.
 
-### 5. Spawn the three sub-agents in parallel
+### 5. Spawn the four sub-agents in parallel
 
 | Axis | Pi agent |
 | --- | --- |
 | Standards | `code-reviewer` |
 | Spec | `spec-reviewer` |
 | Technical | `code-reviewer`, as a separate invocation |
+| Security | `code-reviewer`, as a separate invocation |
 
 If only `subagents_enable` is visible, call it first; `subagent` works from the next request. Then launch every axis in one call, leaving out Spec when there is no spec:
 
@@ -80,6 +82,7 @@ subagent({
     { agent: "code-reviewer", label: "Standards review", cwd: "<absolute repo path>", task: "<prompt>" },
     { agent: "spec-reviewer", label: "Spec review", cwd: "<absolute repo path>", task: "<prompt>" },
     { agent: "code-reviewer", label: "Technical review", cwd: "<absolute repo path>", task: "<prompt>" },
+    { agent: "code-reviewer", label: "Security review", cwd: "<absolute repo path>", task: "<prompt>" },
   ] },
   options: { context: "fresh" },
 })
@@ -96,18 +99,19 @@ Each prompt contains:
 - The **Finding format** section below, pasted in full.
 - For **Standards** ([references/standards-brief.md](references/standards-brief.md)): the standards-source paths from step 4.
 - For **Spec** ([references/spec-brief.md](references/spec-brief.md)): the spec paths from step 3, including the file holding any fetched contents.
-- For **Technical** ([references/technical-brief.md](references/technical-brief.md)): nothing extra.
+- For **Technical** ([references/technical-brief.md](references/technical-brief.md)) and **Security** ([references/security-brief.md](references/security-brief.md)): nothing extra.
 
 Write fetched spec contents and other long material to files in the scratch dir and pass their absolute paths. The call's `args` are limited to 16 KiB in total.
 
 #### Finding format
 
-Report only findings caused or made reachable by the review target, under 400 words:
+Report only findings caused or made reachable by the review target. Aim for under 400 words, but shorten findings before dropping any, and go over rather than drop a Critical or Required one:
 
 - Each finding names a concrete, current issue, not a hypothetical one.
 - Each finding is backed by source evidence, a test or reproduction, or a contradiction with a cited contract (standard, spec line, API, or schema).
 - A standards or spec finding qualifies when the changed code breaks the rule or misses the requirement.
 - Do not report pre-existing problems in nearby code that the change does not cause or make reachable.
+- Never copy a secret value into a finding. Give its type and location instead, because findings can end up in a PR/MR comment.
 
 Write each finding as:
 
@@ -121,7 +125,7 @@ Fix: <smallest safe fix>
 
 Severity is one of:
 
-- **Critical**: bug, security hole, data loss, or broken functionality. Blocks merge.
+- **Critical**: bug, exploitable security hole, data loss, or broken functionality. Blocks merge.
 - **Required**: real defect or clear standards violation. Must be fixed before merge.
 - **Consider**: worth doing, not required.
 - **Nit**: minor and optional.
@@ -136,11 +140,13 @@ Do not forward sub-agent output mechanically. Check each finding against the rev
 
 Do not reject a Standards finding because the plan, report, or ticket asked for that code. Only an exception the plan records as user-approved does that; otherwise accept the finding and note that the plan caused it.
 
+Reject a Security finding only when you can cite the control or fact that stops it. If you cannot check one of its steps, escalate it and name that step.
+
 Merge duplicates within an axis and keep the sub-agent's severity unless verification changes it. Keep the accepted and escalated findings as a numbered list; later rounds update it instead of rediscovering them.
 
 Write every report and comment in plain, everyday language with short sentences.
 
-Present the accepted findings under `## Standards`, `## Spec`, and `## Technical` headings, ordered by severity. Do **not** merge or rerank findings across axes. Follow with rejected findings (one-line reason each) and escalated ones.
+Present the accepted findings under `## Standards`, `## Spec`, `## Technical`, and `## Security` headings, ordered by severity. Do **not** merge or rerank findings across axes. Follow with rejected findings (one-line reason each) and escalated ones.
 
 End with:
 
@@ -151,8 +157,8 @@ End with:
 
 Make no code changes, and replace step 6's report with the one in step 5 below. Asking for comment mode is the go-ahead to post, so run these steps without asking, except where one says to ask.
 
-1. **Verify independently.** Spawn one fresh, read-only sub-agent on the worker model. Its prompt contains the review target (as in step 5), your accepted findings, and the accept, reject, and Standards rules from step 6. It checks each finding against the code on its own and returns accept or reject with a one-line reason. The agreed findings are the ones you both accept. Post only those.
-2. **Draft** one comment per agreed finding, in the format below. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment.
+1. **Verify independently.** Spawn one fresh, read-only sub-agent on the worker model. Its prompt contains the review target (as in step 5), your accepted findings, and the accept, reject, escalate, Standards, and Security rules from step 6. It checks each finding against the code on its own and returns accept, reject, or escalate with a one-line reason. The agreed findings are the ones you both accept. Post only those.
+2. **Draft** one comment per agreed finding, in the format below. When findings from different axes share a cause and a location, write one comment for them. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment.
 3. **Check the target.** Find the PR/MR for the current branch. If none exists, output the drafted comments for the user to paste and stop. If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, ask before posting: the comments would point at code reviewers cannot see.
 4. **Post.** Spawn one fresh sub-agent on the poster model with the drafted comments, the PR/MR number, and the platform. Its prompt starts: "Read and follow `<skill-dir>/references/posting-brief.md`." ([references/posting-brief.md](references/posting-brief.md))
 5. **Report** to the user: the link to each posted comment, any post that failed, and the findings not posted (rejected by the verifier, or escalated) with one-line reasons.
@@ -196,6 +202,7 @@ A change can pass one axis and fail another:
 - Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
 - Code that does exactly what the plan asked but breaks the project's conventions → **Spec pass, Standards fail.**
 - Code that matches the spec and the standards but mishandles an empty list → **Technical fail.**
+- Code that passes all three but lets one customer open another's invoice → **Security fail.**
 
 Reporting them separately stops one axis from masking another.
 

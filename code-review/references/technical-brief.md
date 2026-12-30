@@ -9,6 +9,8 @@ Find the defects the author missed. Approve a change when it clearly improves th
 3. Review the implementation against the checklist below.
 4. If you can run commands, run the relevant tests. Say which tests or other material checks you could not run.
 
+Leave access control, data exposure, injection, and secrets to the Security axis, so the same defect is not reported twice.
+
 Lead with what matters. One structural problem outweighs ten nits.
 
 ## Checklist
@@ -28,12 +30,6 @@ Lead with what matters. One structural problem outweighs ten nits.
 - Is feature-specific logic leaking into a shared module?
 - Are type boundaries explicit, or papered over with `any`, casts, optional chains, or silent fallbacks?
 - Does the change grow an already-large file (around 1000 lines) instead of extracting first?
-
-**Security**
-- Input validated at system boundaries; external data treated as untrusted.
-- Queries parameterized; output encoded against XSS.
-- Authorization checked where needed.
-- No secrets in code, logs, or version control.
 
 **Performance and scale**
 - Judge scale against the expected load from the README or deploy config. When a finding depends on load, name the load you assumed. Do not research the deployment when no finding depends on it.

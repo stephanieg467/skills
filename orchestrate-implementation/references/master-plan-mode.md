@@ -69,7 +69,7 @@ Commit every other change that belongs to this part before you finish.
 **Gate.** Continue to step 4 only when all of these are true:
 
 - The implementation report says COMPLETE, and every required check passed on the current code.
-- The last Pi run finished all three axes, with no Critical or Required finding and no undecided escalation.
+- The last Pi run finished all four axes, with no Critical or Required finding and no undecided escalation.
 - The part's branch is still checked out at the reviewed SHA, with no uncommitted code changes. This is the part's final SHA.
 
 **Step 5, open the MR.**
