@@ -43,7 +43,7 @@ Copy this whole section into every task you give Pi, because Pi ignores Claude C
 
 If a login, tool, model, or verification skill is missing, do not wait for it or set it up. Finish everything that does not need it, and report that part as blocked with the smallest action the user has to take. This also applies where a skill says to stop the whole run.
 
-The user's local DDEV site is not a shared environment in these runs. Checks may use it, and may apply this branch's own config and updates to it, even where a project skill says to ask first. If an import would also overwrite local config that this branch did not change, skip it and report that check as blocked. Never wipe, restore, or replace its database. Report any test changes left in it.
+The user's local DDEV site is not a shared environment in these runs. Checks may use it, and may apply this branch's own config and updates to it, even where a project skill says to ask first. Overwriting local config with an import is fine. Never wipe, restore, or replace its database. Report any test changes left in it.
 
 ## Subagents and Pi
 
