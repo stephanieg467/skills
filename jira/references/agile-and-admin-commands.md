@@ -1,6 +1,6 @@
 # Boards, sprints, projects, filters, and fields
 
-All commands start with `acli jira`. Run any command with `--help` for full flags. Mutations here follow the write loop in SKILL.md.
+All commands start with `acli jira`. Run any command with `--help` for full flags. Mutations here follow the write loop in SKILL.md. Where this file says to use `twg`, the commands are in the twg reference linked from SKILL.md.
 
 ## Boards
 
@@ -13,7 +13,7 @@ All commands start with `acli jira`. Run any command with `--help` for full flag
 | Create a board | `board create --name '<n>' --type scrum --filter-id <id> --location-type project --project ABC --json` |
 | Delete boards | `board delete --id <id>[,<id>] --yes` |
 
-A board needs an existing filter, and acli cannot create filters.
+A board needs an existing filter. acli cannot create one, so use `twg`.
 
 ## Sprints
 
@@ -27,7 +27,7 @@ A board needs an existing filter, and acli cannot create filters.
 
 To find the current sprint: `board search --project ABC` gives the board ID, then `board list-sprints --id <board-id> --state active` gives the sprint ID. `sprint list-workitems` needs both IDs.
 
-acli cannot move a ticket into a sprint. Closing a sprint with open tickets follows Jira's server rules, which acli does not let you choose.
+acli cannot move a ticket into a sprint or the backlog, so use `twg`. Closing a sprint with open tickets follows Jira's server rules, which acli does not let you choose.
 
 ## Projects
 
@@ -54,6 +54,8 @@ acli cannot move a ticket into a sprint. Closing a sprint with open tickets foll
 | Change owner | `filter change-owner --id <id> --owner <email>` |
 | Favourite | `filter add-favourite --filter-id <id>` |
 | Search dashboards | `dashboard search --name '<part>' --json` |
+
+Use `twg` to create or delete a filter, or to change a dashboard.
 
 `filter update --share-permissions` and `--edit-permissions` change who can see or edit the filter. Show the user the JSON before applying it.
 

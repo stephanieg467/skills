@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Lists the custom fields that recent tickets of one project and type have filled in,
 # with a value preview, so a field named in an error ("Acceptance Criteria is required")
-# can be matched to its customfield_* ID. acli has no command that maps names to IDs.
+# can be matched to its customfield_* ID. acli has no command that maps names to IDs;
+# this is the fallback for when twg, which does, is not available.
 # Usage: custom-field-values.sh PROJECT [TYPE] [LIMIT]
 # Needs: acli (authenticated), python3.
 set -euo pipefail
