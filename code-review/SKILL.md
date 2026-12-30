@@ -210,7 +210,24 @@ Before declaring completion, verify the final state yourself:
 
 Report the rounds, the findings fixed, the findings still open (including escalated and declined ones), the checks run with outcomes and who ran them, and runtime verification results with evidence paths. Report failed or blocked verification explicitly rather than assigning smoke checks to the user.
 
-If the branch has an open PR/MR and you fixed anything, end the report with: "The PR/MR description may be out of date once these fixes are pushed. Run `pr-mr-description` after the push." The description covers only pushed commits, so do not run it while the fixes are uncommitted.
+#### Update the PR/MR description
+
+If you fixed anything and the branch has an open PR/MR, keeping its description accurate is part of fix mode. Do it yourself, without asking and without telling the user to run a skill.
+
+The description covers only pushed commits, so update it right after the fixes are pushed. That applies both when the user asks you to push them and when the user says they already have. Until then, end the report with: "The fixes are uncommitted. Tell me to commit and push them, and I'll update the PR/MR description too."
+
+Pass `pr-mr-description` these arguments: `<platform> <id> origin/<target-branch> <what the fixes changed and why>`. Take the reasons from the findings, because the diff does not show them.
+
+- **In Claude Code:** invoke the `pr-mr-description` skill. It starts its own Haiku sub-agent, so do not wrap it in another one.
+- **In Pi**, where the `claude_agent_spawn` tool is available: call it with `model: "haiku"`, `reasoning_effort: "high"`, and `working_dir` set to the absolute repo path. Then wait for the result with `claude_agent_wait`. Use this prompt:
+
+  ```text
+  Read and follow <absolute path of pr-mr-description's SKILL.md> yourself, with these arguments: <arguments>
+  Change only the PR/MR description. Do not edit files in the repo, commit, push, or change the title, target, or state.
+  Report what you changed, or that the description was already accurate, plus anything you could not confirm.
+  ```
+
+Tell the user what changed in the description. If the skill is missing or the sub-agent fails, report the exact error instead of writing the description yourself.
 
 ## Why separate axes
 
