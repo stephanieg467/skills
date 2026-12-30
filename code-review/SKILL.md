@@ -158,17 +158,16 @@ End with:
 Make no code changes, and replace step 6's report with the one in step 5 below. Asking for comment mode is the go-ahead to post, so run these steps without asking, except where one says to ask.
 
 1. **Verify independently.** Spawn one fresh, read-only sub-agent on the worker model. Its prompt contains the review target (as in step 5), your accepted findings, and the accept, reject, escalate, Standards, and Security rules from step 6. It checks each finding against the code on its own and returns accept, reject, or escalate with a one-line reason. The agreed findings are the ones you both accept. Post only those.
-2. **Draft** one comment per agreed finding, in the format below. When findings from different axes share a cause and a location, write one comment for them. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment.
-3. **Check the target.** Find the PR/MR for the current branch. If none exists, output the drafted comments for the user to paste and stop. If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, ask before posting: the comments would point at code reviewers cannot see.
-4. **Post.** Spawn one fresh sub-agent on the poster model with the drafted comments, the PR/MR number, and the platform. Its prompt starts: "Read and follow `<skill-dir>/references/posting-brief.md`." ([references/posting-brief.md](references/posting-brief.md))
+2. **Draft** one comment per agreed finding, in the format below. When findings from different axes share a cause and a location, write one comment for them. Order them Critical, Required, Consider, Nit. Drop Nits when there are more than three. End with one overall summary comment. Record each finding comment's path and line next to its body, not in it, because the platform already shows them above an inline comment.
+3. **Check the target.** Find the PR/MR for the current branch. If none exists, output the drafted comments for the user to paste, with the `path:line` above each finding comment, and stop. If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, ask before posting: the comments would point at code reviewers cannot see.
+4. **Post.** Spawn one fresh sub-agent on the poster model with the drafted comments, the path and line for each finding comment, the PR/MR number, and the platform. Its prompt starts: "Read and follow `<skill-dir>/references/posting-brief.md`." ([references/posting-brief.md](references/posting-brief.md))
 5. **Report** to the user: the link to each posted comment, any post that failed, and the findings not posted (rejected by the verifier, or escalated) with one-line reasons.
 
 ````markdown
-**`src/cart/CartService.php:88`**
-
 Required: `applyDiscount()` reads `$cart->total` before `recalculate()` runs, so a coupon added in the same request applies to the stale total. Moving the call below `recalculate()` on line 91 fixes it, and a test adding a coupon and an item in one request would catch a regression.
 ````
 
+- Start each finding comment with its severity.
 - Write each comment to the code, not the author.
 - Say what is wrong, why it matters, and the smallest fix.
 - Cite only sources the PR/MR's readers can open: repo files, the ticket or spec, and public docs. Your skills are private to you, so never name a skill or point to "our standards" (for example `testing-standards` or `code-comments`). Give the concrete problem and its consequence instead. If a finding has no reason beyond a skill's rule, leave it out and list it in the report.

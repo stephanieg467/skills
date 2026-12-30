@@ -1,6 +1,6 @@
 # Posting Brief
 
-Post the comments in your prompt to the PR/MR exactly as written. Do not edit their text, and do not post anything else.
+Post the comments in your prompt to the PR/MR exactly as written. Do not edit their text, except to add the heading described under Failures, and do not post anything else.
 
 Write each comment body to its own file outside the repo first. Bodies contain backticks and `suggestion` blocks, which break when quoted on the command line.
 
@@ -19,7 +19,7 @@ Write each comment body to its own file outside the repo first. Bodies contain b
 
 ## Failures
 
-- If a comment is rejected because its line is not in the PR/MR diff, post it as a general comment instead (`gh pr comment` or `glab mr note create` without `--file`). Its `path:line` heading keeps it findable.
+- If a comment is rejected because its line is not in the PR/MR diff, add its path and line as a bold heading at the top of the body, such as **`src/cart/CartService.php:88`**, followed by a blank line. Then post it as a general comment instead (`gh pr comment` or `glab mr note create` without `--file`). The heading is needed because a general comment does not show a location.
 - If a post fails for any other reason, stop and do not retry. A retry after a request that actually succeeded posts a duplicate, and duplicates cannot be taken back quietly.
 
 Return, for each comment in order: its `path:line` and the posted URL, or the error and whether anything after it was posted.
