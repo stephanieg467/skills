@@ -17,6 +17,8 @@ The skill runs in Pi and in Claude Code. If the `claude_agent_spawn` tool is ava
 
 The skill also runs unattended. Never ask the user anything or wait for an answer, even where another skill you load says to ask. If something cannot be done, finish the rest and report it.
 
+**Action safety:** Do not delete existing data, run other destructive operations, or do anything that needs credentials you do not already have or changes credentials, such as rotating a key. You may clean up test data created by a check. Use already available credentials for normal Git, platform, and documented verification commands. Skip the blocked action, finish the rest of the fix, and list the smallest action needed under **Needs you**. Keep its finding open, but exclude the skipped action from later fix rounds.
+
 ## Process
 
 ### 1. Parse arguments
@@ -45,7 +47,7 @@ Run `<skill-dir>/scripts/review-scope.sh <fixed-point> <scratch-dir>/review-1.di
 
 The relevant untracked files are the printed ones minus plan and report files. If the diff is empty and no relevant untracked file remains, stop and report that there is nothing to review. An untracked-only change is still reviewed.
 
-In fix mode, also run `<skill-dir>/scripts/fix-commits.sh snapshot <scratch-dir>/baseline.txt` now. It records which files already had uncommitted changes, so the fixes can be committed without them.
+In fix mode, also run `<skill-dir>/scripts/fix-commits.sh snapshot <scratch-dir>/baseline.txt` now. It records which files already had uncommitted changes and saves the starting HEAD alongside them, so the fixes can be committed and pushed without earlier work.
 
 Sub-agents may not be able to run Git, so they review the diff file and read the untracked files directly, not a command.
 
@@ -139,7 +141,7 @@ Make no code changes, and replace step 6's report with the one in step 6 below. 
 
 1. **Verify independently.** Spawn one fresh, read-only sub-agent on the worker model. Its prompt contains the review target (as in step 5), your accepted and escalated findings, and the accept, reject, escalate, Standards, and Security rules from step 6. It checks each finding against the code on its own and returns accept, reject, or escalate with a one-line reason. If it fails, retry it once; if it fails again, post nothing and put the drafts in the report instead.
 2. **Settle the decisions.** If you or the verifier escalated a finding and neither of you rejected it, settle it as [references/settling-decisions.md](references/settling-decisions.md) says. The agreed findings are the ones you both accept, plus the ones settled as worth raising. Post only those.
-3. **Check the target.** Find the PR/MR for the current branch. If none exists, draft the comments as in the next step, output them for the user to paste with the `path:line` above each finding comment, and stop.
+3. **Check the target.** Find the PR/MR for the current branch. If none exists, draft the comments as in step 4, then skip to the report in step 6 without posting. Include the drafts for the user to paste, with the `path:line` above each finding comment.
 
    If the review covered uncommitted changes, or the local `HEAD` differs from the PR/MR head commit, reviewers cannot see all the code you reviewed. Fetch the head commit, then check each agreed finding against its version of the file (`git show <head-sha>:<path>`). Keep only the findings that are also true there, and take their line numbers from that version. List the rest in the report.
 
@@ -184,7 +186,7 @@ Each round goes:
 2. Send the accepted Critical and Required findings, with any settled decision they depend on, to one fresh worker sub-agent on the worker model. Never send it a finding that still needs a decision. If there is nothing to fix, skip to the final checks.
 3. Run the follow-up review below.
 
-The worker's prompt says:
+Include **Action safety** above verbatim in the worker's prompt. The prompt also says:
 
 - Fix only these findings, and do not stage, commit, or push.
 - You cannot ask anyone and must not start sub-agents. If a fix turns out to need a product, API, scope, or architecture decision, leave it out and report the decision it needs.
@@ -195,7 +197,7 @@ If the worker fails, do not retry it automatically, because it may have left par
 
 For the follow-up review, refresh the snapshot with `review-scope.sh <base-sha> <scratch-dir>/review-<n>.diff`, and rerun only the affected axes, launched as in step 5. Their prompt carries the same items as step 5, the findings just fixed, the settled decisions, and the other open findings from the list, with this instruction in place of the brief's full review: "Check only (1) whether each fixed finding is resolved, (2) whether the fix introduced a concrete defect in the code it touches, and (3) whether each listed open finding still stands. Do not re-review the rest of the change, and do not report new Consider or Nit items. Return one line per listed finding saying whether it is resolved or still stands, then any new finding in the finding format." Verify their findings as in step 6 and update the list.
 
-Stop after three review rounds, or earlier when no Critical or Required finding or open decision remains. After the third, leave what remains unfixed and list it as open. Do not spend a round on Consider or Nit items; list them for the user instead.
+Stop after three review rounds, or earlier when no actionable Critical or Required finding or decision remains. After the third, leave what remains unfixed and list it as open. Do not spend a round on Consider or Nit items; list them for the user instead.
 
 Before declaring completion, verify the final state yourself:
 
@@ -206,7 +208,7 @@ Then commit and push. Your own Git commands could sweep in the user's changes, s
 
 1. Leave a fix uncommitted if it broke a check, or if any file it changed is listed in `baseline.txt`. Do the same for every fix that shares a file with it or depends on it. Say so in the report.
 2. Commit the other fixes with `<skill-dir>/scripts/fix-commits.sh commit <scratch-dir>/baseline.txt <message-file> <path>...`. Give each settled decision its own commit when its files allow it, so it can be undone alone. Match the style of `git log --oneline -10`.
-3. Run `<skill-dir>/scripts/fix-commits.sh push`. It refuses to push the default branch. If it refuses or the push is rejected, leave the commits local and report why. Never force-push or work around it.
+3. Run `<skill-dir>/scripts/fix-commits.sh push <scratch-dir>/baseline.txt`. If it refuses or the push fails or times out, leave the commits local and report why. If the branch was never pushed or already had unpublished commits, list publishing it under **Needs you**. Never force-push or work around a refusal.
 4. If the push succeeded and the branch has an open PR/MR, update its description through the `pr-mr-description` skill, started the way the file for your tool says. Pass it these arguments: `<platform> <id> origin/<target-branch> <what the fixes changed and why>`. Take the reasons from the findings and settled decisions, because the diff does not show them. If the skill is missing or fails, report the exact error instead of writing the description yourself. Never open or merge a PR/MR.
 
 End with one report that stands on its own, because the user may see only the last message:

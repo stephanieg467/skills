@@ -2,7 +2,7 @@
 
 Settle a round's open decisions with the other agent, so the run can finish without the user.
 
-1. Put aside every item that would need something destructive, such as deleting data, or anything that needs credentials. Agreement between agents is not permission. Finish everything else, and list the item under **Needs you** with the smallest action the user has to take.
+1. Apply **Action safety** from SKILL.md before debating. Agreement between agents is not permission.
 2. Take all the remaining open decisions of the round to one debate: follow the `second-opinion` skill in debate mode. Send each finding in full, the code and spec lines it rests on, and the options you see.
 3. Skip that skill's "Always ask" list and its rule that disputes go to the user. Here the two agents settle those choices too. Note which list entry each such choice matches, because the report puts them first.
 4. Record each result:
