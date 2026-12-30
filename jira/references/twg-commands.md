@@ -101,6 +101,6 @@ Before deleting or merging a version or component, run `jira space version count
 - A rich-text custom field (`textarea` in its metadata) needs an ADF document. `--field` does not convert plain text to ADF.
 - If a transition requires a field the user did not mention, such as Resolution, ask for the value. "Cancel this ticket" does not say which resolution they want.
 - `context jira workitem KEY` without `--relationships` returns ranked suggestions. They include merge requests from related tickets and can miss ones linked to this ticket.
-- `watcher add` help describes `--id` as a "Watches field value ID or ARI" but its examples elsewhere use a key. If it rejects the key, report that and offer the web UI.
+- `watcher add` help describes `--id` as a "Watches field value ID or ARI", but it accepts the ticket key.
 - `sprint workitems add` takes a ticket out of any other open sprint.
 - Version and component deletes, `version merge`, and `workitem update` have no `--yes` flag in their help, so expect them to run as soon as you call them.

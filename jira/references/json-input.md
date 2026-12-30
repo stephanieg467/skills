@@ -23,9 +23,7 @@ A create that fails with "<Field name> is required" names a required custom fiel
 2. Run `twg jira workitem field create-metadata --space ABC --type Task` with that reference's standard flags. It lists each custom field on the create screen with its ID, name, `required` flag, and any allowed values.
 3. Shape the value by the field's `schema.custom` type. A `textarea` takes an ADF doc, a `userpicker` takes `{"accountId": "..."}`, and a select takes `{"value": "..."}`. If you are unsure, view the field on a ticket that has it filled in: `acli jira workitem view KEY --fields customfield_10001 --json`.
 
-If `twg` is not available, run `scripts/custom-field-values.sh PROJECT TYPE` instead. It lists the custom fields filled in on the 15 most recent tickets of that type, with a sample value for each. Pick the field whose samples match the name.
-
-If you still have no clear match, stop and ask the user for the field ID or to fill in the field in the web UI. Never find the ID by trying create calls with candidate IDs, because a probe that passes creates a real ticket holding the probe value.
+If `twg` is not available or no listed field matches the name, stop and ask the user for the field ID or to fill in the field in the web UI. Never find the ID by trying create calls with candidate IDs, because a probe that passes creates a real ticket holding the probe value.
 
 ```json
 {
