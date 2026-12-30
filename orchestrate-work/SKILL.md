@@ -64,8 +64,8 @@ If a task's repos have different targets, leave out `--target` and name each rep
 
 ## 4. Run a colleague review
 
-1. **Set up** with one Haiku subagent. It does set-up steps 1 and 3, and records the paths from step 5. It saves the MR's number, link, target branch, title, and description to `mr.md`, and the MR's ticket, if it has one, to `ticket.md`. Then it runs `git fetch origin <target>`, `git fetch origin refs/merge-requests/<number>/head` (on GitHub `refs/pull/<number>/head`), and `git switch --detach FETCH_HEAD`. A detached checkout is always the latest version, leaves the user's own copy of the branch alone, and cannot be pushed by accident.
-2. **Review** with one Opus subagent. It follows `code-review` with the arguments `origin/<target> <ticket.md> <mr.md> comment`, and writes the skill's report to `review.md`. Leave out `<ticket.md>` if there is none. Give it the MR number, because there is no current branch to look the MR up by. Always pass `comment`; without it the skill edits the colleague's code.
+1. **Set up** with one Haiku subagent. It does set-up steps 1 and 3, and records the paths from step 5. It saves the MR's number, link, source and target branches, title, and description to `mr.md`, and the MR's ticket, if it has one, to `ticket.md`. Then it runs `git fetch origin <target> <source>`, `git checkout <source>`, and `git pull --ff-only origin <source>`, and confirms that `HEAD` is the MR's latest commit. If it is not, for example because the local copy of the branch has other commits, do not reset it. Report it; the task is then blocked.
+2. **Review** with one Opus subagent. It follows `code-review` with the arguments `origin/<target> <ticket.md> <mr.md> comment`, and writes the skill's report to `review.md`. Leave out `<ticket.md>` if there is none. Give it the MR number, so it cannot pick the wrong MR. Always pass `comment`; without it the skill edits the colleague's code.
 3. As soon as it finishes, message the user with the link to each posted comment. Do not hold it for the summary.
 
 ## 5. Give the repo back
