@@ -43,17 +43,17 @@ If a search hits `--limit`, say that more results exist. Use `--paginate` only w
 
 Every write, with `acli` or `twg`, follows the same loop:
 
-1. Read the current state of each target ticket with `workitem view`.
+1. Read the current state of each target ticket with `workitem view`. For a new ticket, follow "Give each piece of content one home" below instead.
 2. Show the user the exact change and the ticket keys it touches, then wait for approval. A direct instruction like "assign ABC-482 to me" counts as approval for that one change.
 3. Run the command. After approval, pass `--yes` where the command supports it, because an unanswered prompt hangs the run.
-4. Read the ticket again and confirm the change landed. Report the key and its URL (`https://<site>/browse/KEY`).
+4. Read the ticket again and confirm the change landed. After a create, also check that no content appears in both a field and the description. Report the key and its URL (`https://<site>/browse/KEY`).
 5. If a write fails or times out, read the ticket before offering a retry. Never retry a create, comment, or clone automatically, because the first attempt may have succeeded.
 
 | Task | Command |
 |---|---|
 | Create | `workitem create --project ABC --type Task --summary '<summary>' --description-file <file> --label a,b --assignee @me --json` |
 | Create a sub-task or child | Add `--parent ABC-100` to the create command. |
-| Create with a priority or custom fields | `workitem create --from-json <file> --json`; see [references/json-input.md](references/json-input.md). |
+| Create with a priority or any custom field | `workitem create --from-json <file> --json`; see [references/json-input.md](references/json-input.md). |
 | Edit fields | `workitem edit --key KEY --summary '<s>' --labels a,b --remove-labels c --yes --json` |
 | Assign | `workitem assign --key KEY --assignee <email \| @me \| default> --yes --json` |
 | Unassign | `workitem assign --key KEY --remove-assignee --yes --json` |
@@ -69,6 +69,14 @@ Write descriptions and comments longer than one line to a file under `$HOME/.cac
 
 Discover link type names with `workitem link type --json`, and comment visibility roles with `workitem comment visibility --role --project ABC`.
 
+### Give each piece of content one home
+
+Many projects have separate fields for content that is often written into the description, such as acceptance criteria or steps to reproduce. Content in both places drifts apart.
+
+1. Before drafting a ticket, look up the create-screen fields for that project and issue type, as described in [references/json-input.md](references/json-input.md#find-the-create-screen-fields). Do this once per project and issue type in a session, and reuse the result.
+2. Put each piece of content in its matching field, even if the field is optional. Use the description only for content that has no field of its own.
+3. If the user or a calling agent supplies a description containing content that has its own field, move that content to the field and remove it, with its heading, from the description. Do this even if you were told to use the text as written. Say what you moved when you show the change and in the final report.
+
 ### Broad and destructive changes
 
 Treat these as explicit user decisions, never as incidental steps:
@@ -82,7 +90,7 @@ Treat these as explicit user decisions, never as incidental steps:
 
 ## 4. Less common tasks
 
-- For bulk creation, multi-link input, priority or custom fields on create, or a create that fails with "<Field name> is required", read [references/json-input.md](references/json-input.md).
+- For bulk creation, multi-link input, or a create that fails with "<Field name> is required", read [references/json-input.md](references/json-input.md).
 - For boards, sprints, projects, filters, dashboards, and custom-field definitions, read [references/agile-and-admin-commands.md](references/agile-and-admin-commands.md).
 
 For exact syntax of any command, run it with `--help`. The installed binary is the source of truth; the published docs lag behind it.

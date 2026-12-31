@@ -15,15 +15,21 @@ acli jira workitem link create --generate-json   # bulk links
 
 Use `workitem create --from-json <file> --json`. Custom field values go in `additionalAttributes`, and so does priority, which has no create flag: `"priority": {"name": "High"}`.
 
-### Find a custom field's ID
-
-A create that fails with "<Field name> is required" names a required custom field by its display name, but `additionalAttributes` needs its `customfield_*` ID.
+### Find the create-screen fields
 
 1. Do the login and site check in the twg reference linked from SKILL.md.
 2. Run `twg jira workitem field create-metadata --space ABC --type Task` with that reference's standard flags. It lists each custom field on the create screen with its ID, name, `required` flag, and any allowed values.
-3. Shape the value by the field's `schema.custom` type. A `textarea` takes an ADF doc, a `userpicker` takes `{"accountId": "..."}`, and a select takes `{"value": "..."}`. If you are unsure, view the field on a ticket that has it filled in: `acli jira workitem view KEY --fields customfield_10001 --json`.
+3. Shape each value by the field's `schema.custom` type. A `textarea` takes an ADF doc, a `userpicker` takes `{"accountId": "..."}`, and a select takes `{"value": "..."}`. If you are unsure, view the field on a ticket that has it filled in: `acli jira workitem view KEY --fields customfield_10001 --json`.
 
-If `twg` is not available or no listed field matches the name, stop and ask the user for the field ID or to fill in the field in the web UI. Never find the ID by trying create calls with candidate IDs, because a probe that passes creates a real ticket holding the probe value.
+If `twg` is missing or not logged in, find a recent ticket with `acli jira workitem search --jql 'project = "ABC" AND issuetype = "Task" ORDER BY created DESC' --fields summary --limit 1 --json`. Then run `acli jira workitem view KEY --fields '*all' --json` to see which custom fields are filled in. The output gives field IDs without names, so identify each field by its content. Use only fields filled in on a ticket of the same type, because each issue type has its own create screen. If that does not settle where some content goes, leave it in the description and tell the user the fields could not be checked when you ask for approval.
+
+Never find an ID by trying create calls with candidate IDs, because a probe that passes creates a real ticket holding the probe value.
+
+### If a create fails with "<Field name> is required"
+
+Find the named field in the metadata, and move its content out of the description into the field; do not copy it. If there is no content for the field, ask the user for it instead of inventing it. If you cannot find the field's ID, ask the user for the ID or to create the ticket in the web UI. Show the corrected ticket for approval before you retry.
+
+### Example
 
 ```json
 {
@@ -64,7 +70,9 @@ Use `workitem create-bulk --from-json <file> --yes`. The top level is an object 
 }
 ```
 
-For plain tickets without custom fields, `workitem create-bulk --from-csv <file> --yes` is simpler. Its columns are `summary, projectKey, issueType, description, label, parentIssueId, assignee`.
+Neither bulk format documents custom fields. If any content has its own custom field, create those tickets one at a time with `workitem create --from-json`.
+
+For plain tickets, `workitem create-bulk --from-csv <file> --yes` is simpler. Its columns are `summary, projectKey, issueType, description, label, parentIssueId, assignee`.
 
 1. Create one ticket from the file first and verify it with `workitem view`.
 2. Then run the rest. Bulk create has no JSON output, so verify with `workitem search --jql 'project = ABC AND created >= -10m' --json`.
