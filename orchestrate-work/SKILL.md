@@ -1,7 +1,7 @@
 ---
 name: orchestrate-work
 description: Takes tickets, descriptions, and colleagues' MRs across several projects and works through them unattended, up to open MRs and posted reviews. Ends with a short summary and the decisions to check.
-argument-hint: "<text | path to a Markdown file>"
+argument-hint: "<text | path to a Markdown file | run folder to resume>"
 disable-model-invocation: true
 ---
 
@@ -14,9 +14,13 @@ You only coordinate: start subagents, check their results, and report. Never edi
 ## 1. Start the run
 
 1. Create `orchestrator-runs/<YYYY-MM-DD>-<name>/` in the folder that holds the repos, outside every repo, with one subfolder per task.
-2. Keep a progress log in its `run.md`: each task's repo, step, branch, target, commits, MR link, and blockers. Update it after every step. After an interruption, check the real branch, MR, and comments before repeating a step.
+2. Keep a progress log in its `run.md`: the user's request in their words but without secrets, and each task's repo, step, branch, target, commits, MR link, and blockers. Update it after every step.
 3. Find the absolute paths of [references/unattended-brief.md](references/unattended-brief.md) and of these skills: `decide-architecture`, `plan-implementation`, `orchestrate-implementation`, `code-review`. Look at `../<skill-name>/SKILL.md` relative to this skill's directory, or else in your other skill folders. Some cannot be invoked as skills, so subagents read the files.
 4. Read the brief's **Never** section; it binds you too. If the user's request explicitly allows something on that list, record it in `run.md` in their words, with the tasks it covers. Pass it to every subagent it affects, on the prompt's **Allowed** line.
+
+**Pause** when the user asks: stop running subagents and Pi runs, log unfinished work, and give the repos back (section 5).
+
+**Resume** when the user asks or passes a run folder: read its `run.md` instead of step 1. Check the real branch, MR, and comments before repeating a step. When an unfinished code task with a job branch has its turn, repeat set-up steps 1 and 3, then switch to that branch. If its target has new commits or was merged, move the job branch to the target, or what it was merged into, as in **Stack on an overlapping MR**. If the job branch has commits, leave it and only change the target, in `setup.md` and in its MR if this run opened one. Finish draft documents instead of starting over.
 
 ## Subagents
 
@@ -34,7 +38,12 @@ Write to: <exact absolute path of each output>
 Return: a short summary, the decisions made, and any blockers.
 ```
 
-After each step, read its output file. If a subagent fails or its file is missing, check the real state of the repo and the MR, then start that step once more. If it fails again, mark the task as blocked. A blocked task does not stop the ones after it.
+After each step, read its output file. Before a build, check the plan's decisions, and the second-opinion findings it did not apply, against the user's standards and the repo's rules:
+
+- If one breaks the user's own standards, repeat the plan step with that conflict.
+- If one contradicts only a repo rule, have a fresh Haiku subagent report what the code does, with file and line, because code is the source of truth. Then have a fresh Opus subagent choose the simplest solution and update the plan with it and the reason.
+
+If a subagent fails or its file is missing, check the real state of the repo and the MR, then start that step once more. If it fails again, mark the task as blocked. A blocked task does not stop the ones after it.
 
 ## 2. Read and order the tasks
 
@@ -111,11 +120,13 @@ When every task has finished or is blocked, send this and leave out empty parts:
 **<task>**, <repo>: <MR or review link> → `<target>` (ready | draft | reviewed | blocked: <reason>)
 - Changed: <one or two lines>
 - Not verified: <checks not run or blocked>
+- After merging: <steps for the user>
+- Smaller decisions: <number and topics>
 - [Report](<path>), [architecture](<path>), [plan](<path>)
 ```
 
-- **Needs your eyes** holds only what the user must decide or do. Start with decisions that later tasks build on, then parts of a ticket that were left out, then the rest. Call them agent decisions, never the user's approval.
+- **Needs your eyes** holds only serious problems (like a possible data leak), ticket parts left out, deviations from repo rules, and anything that could affect whether or when the user merges. Most urgent first. Call choices agent decisions, never the user's approval.
 - **Merge order** appears only if an MR is stacked or has an expected conflict. Include MRs from outside the run that others are stacked on, and name each expected conflict.
-- Everything else stays in the linked files.
+- **Smaller decisions** counts every other choice, including disputed ones and unfixed review findings. Confirm that the linked files explain each.
 
 If the user overrules a decision, propose a change to the decision guide in the unattended brief. Do not edit it until they agree.

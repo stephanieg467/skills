@@ -154,7 +154,7 @@ If the push fails with an authentication error, explain the fix for the repo's p
 
 Skip this step with `--no-push`, and for any repo whose push failed.
 
-1. **Title:** `<KEY>: <Jira title>`, for example `C2R-1818: Metatag defaults per bundle and the absolute-canonical fix`. Take the key from the branch name, or else from the brief or plan. Fetch the title through the `jira` skill. If there is no key or the fetch fails, use the brief's or plan's first heading and note it in the report.
+1. **Title:** `<KEY>: <Jira title>`, for example `ABC-123: Show a message when the cart is empty`. Take the key from the branch name, or else from the brief or plan. Fetch the title through the `jira` skill. If there is no key or the fetch fails, use the brief's or plan's first heading and note it in the report.
 2. **Target:** `--target` if given, else the repo's default branch.
 3. **State:** draft if the repo has Critical or Required findings open after the last round, otherwise ready.
 4. **Find an existing MR** for the branch:
@@ -230,4 +230,4 @@ Use this structure:
 - Pi refuses to start a Claude worker in a folder the user has not trusted. Ask the user to trust it; do not grant trust yourself.
 - When the user later asks for "just these tests", run the project's own test script with the spec path (for example `pnpm test <spec>`). Do not call the runner directly; the script carries the project's config.
 - `pr-mr-description` stops and reports when no MR exists, unless creating one was approved. That is why step 5 creates every MR before the Haiku workers start.
-- In C2R-1818, a hand-made MR targeted the epic branch `C2R-1809` instead of `main`. Haiku caught it only because its brief named the expected target. Always pass the target, and read it back in step 5.7.
+- In a past run, a hand-made MR targeted the epic branch `ABC-100` instead of `main`. Haiku caught it only because its brief named the expected target. Always pass the target, and read it back in step 5.7.

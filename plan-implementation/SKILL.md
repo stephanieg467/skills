@@ -161,7 +161,7 @@ Use the structure below adaptively. Omit empty or irrelevant sections rather tha
 
 - **Skill:** <project-local verify skill path, or approved setup task>
 - **Journeys:** <feature-map paths and affected entry points tied to acceptance criteria>
-- **Expected results:** <observable outcomes and side effects>
+- **Expected results:** <observable outcomes and side effects; mark any you could not check as a prediction>
 - **Evidence:** <artifacts to capture using the skill's evidence convention>
 
 ### Verification Blockers
